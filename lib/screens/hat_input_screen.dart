@@ -2390,6 +2390,75 @@ class _HatInputScreenState extends State<HatInputScreen> {
     required bool isSelected,
     required VoidCallback onFlip,
   }) {
+    final card = _buildShapeCardFrontBody(
+      context: context,
+      shape: shape,
+      imageUrl: imageUrl,
+      featuredProductTitle: featuredProductTitle,
+      isSelected: isSelected,
+      onFlip: onFlip,
+    );
+    if (!_suitsFitProfile(shape)) return card;
+    return Stack(
+      children: [
+        Positioned.fill(child: card),
+        Positioned(
+          top: 10,
+          left: 10,
+          child: _buildFitBadge(),
+        ),
+      ],
+    );
+  }
+
+  /// True when the saved head shape tends to suit this crown or brim.
+  bool _suitsFitProfile(HatShapeInfo shape) {
+    final profile = widget.headShapeProfile;
+    if (profile == null) return false;
+    final isBrim = _orderedWizardBrimShapes().contains(shape);
+    return isBrim
+        ? profile.favorsBrim(shape.name)
+        : profile.favorsCrown(shape.name);
+  }
+
+  Widget _buildFitBadge() {
+    final profile = widget.headShapeProfile;
+    return Semantics(
+      label: 'Good for your ${profile?.shortLabel ?? ''} fit',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+        decoration: BoxDecoration(
+          color: AppColors.turquoise,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.check_rounded, size: 12, color: Colors.white),
+            const SizedBox(width: 4),
+            Text(
+              'GOOD FOR YOUR FIT',
+              style: GoogleFonts.montserrat(
+                fontSize: 9,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.6,
+                color: Colors.white,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildShapeCardFrontBody({
+    required BuildContext context,
+    required HatShapeInfo shape,
+    required String? imageUrl,
+    required String? featuredProductTitle,
+    required bool isSelected,
+    required VoidCallback onFlip,
+  }) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -2812,12 +2881,9 @@ class _HatInputScreenState extends State<HatInputScreen> {
                         if (_useWebCompactWizardHeader(context) &&
                             !AppBreakpoints.useWebTopNavigation(context))
                           _buildWizardCenterLogo(context),
-                        if (widget.headShapeProfile != null)
-                          _buildHeadShapeProfileBanner(
-                              widget.headShapeProfile!),
-                        if (widget.headMeasurementProfile != null)
-                          _buildHeadMeasurementBanner(
-                              widget.headMeasurementProfile!),
+                        if (widget.headShapeProfile != null ||
+                            widget.headMeasurementProfile != null)
+                          _buildFitStrip(),
                         _buildStepCounter(),
                         Expanded(
                           child: PageView(
@@ -2858,91 +2924,51 @@ class _HatInputScreenState extends State<HatInputScreen> {
     );
   }
 
-  Widget _buildHeadShapeProfileBanner(HeadShapeProfile profile) {
-    final compact = _isProMaxLayout(context);
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.fromLTRB(18, compact ? 8 : 10, 18, compact ? 8 : 12),
-      decoration: const BoxDecoration(
-        color: AppColors.banner,
-        border: Border(
-          bottom: BorderSide(color: AppColors.border),
+  /// One slim line that reminds people their saved fit is steering the
+  /// wizard, without pushing the hat cards down the screen.
+  Widget _buildFitStrip() {
+    final shape = widget.headShapeProfile;
+    final size = widget.headMeasurementProfile?.sizeEstimate;
+    final parts = <String>[
+      if (shape != null) '${shape.shortLabel} fit',
+      if (size != null) 'Size ${size.label}',
+    ];
+    if (parts.isEmpty) {
+      parts.add(widget.headMeasurementProfile?.shortLabel ?? 'Your fit');
+    }
+    return Semantics(
+      label: 'Your fit profile: ${parts.join(', ')}',
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 7),
+        decoration: const BoxDecoration(
+          color: AppColors.banner,
+          border: Border(bottom: BorderSide(color: AppColors.border)),
         ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.face_retouching_natural_outlined,
-            color: AppColors.turquoise,
-            size: 24,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${profile.shortLabel} fit profile',
-                  style: GoogleFonts.montserrat(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.espresso,
-                    letterSpacing: 1.1,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  profile.fitGuidance,
-                  maxLines: compact ? 2 : 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.montserrat(
-                    fontSize: 14,
-                    color: AppColors.espresso.withValues(alpha: 0.82),
-                    height: 1.45,
-                  ),
-                ),
-              ],
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(
+              Icons.face_retouching_natural_outlined,
+              color: AppColors.turquoise,
+              size: 16,
             ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeadMeasurementBanner(HeadMeasurementProfile measurement) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 9, 18, 11),
-      decoration: const BoxDecoration(
-        color: Color(0xFFFFFFFF),
-        border: Border(
-          bottom: BorderSide(color: AppColors.border),
-        ),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.straighten_outlined,
-            color: AppColors.turquoise,
-            size: 24,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              'Size starting point: ${measurement.shortLabel}',
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.montserrat(
-                fontSize: 14,
-                color: AppColors.espresso.withValues(alpha: 0.82),
-                height: 1.45,
-                fontWeight: FontWeight.w600,
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                parts.join('  ·  '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.montserrat(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                  color: AppColors.espresso,
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
