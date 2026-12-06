@@ -120,13 +120,11 @@ class _AppShellState extends State<AppShell> {
     return switch (index) {
       AppShell.homeTab => HomeScreen(
           onFindHat: () => _selectTab(AppShell.findTab),
-          onFitGuide: () => _selectTab(AppShell.fitQuizPage),
           onShop: () => _selectTab(AppShell.shopTab),
           onEvents: () => _selectTab(AppShell.eventsPage),
         ),
       AppShell.findTab => HatInputScreen(
           key: ValueKey('hat-input-$_hatInputSession'),
-          headShapeProfile: FitProfileStore.current.value?.shape,
           headMeasurementProfile: FitProfileStore.current.value?.measurement,
           onExit: () => _selectTab(AppShell.homeTab),
         ),

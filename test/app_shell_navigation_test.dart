@@ -3,7 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hat_finder/screens/app_shell.dart';
 import 'package:hat_finder/screens/hat_input_screen.dart';
 import 'package:hat_finder/screens/hat_results_screen.dart';
-import 'package:hat_finder/screens/head_shape_screen.dart';
 import 'package:hat_finder/screens/saved_hats_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hat_finder/services/shopify_service.dart';
@@ -43,7 +42,8 @@ void main() {
     expect(find.text('SAVED HATS'), findsOneWidget);
   });
 
-  testWidgets('fit quiz opens from Home and keeps the tab bar', (tester) async {
+  testWidgets('Home has no fit quiz and lists shape guides before measuring',
+      (tester) async {
     tester.view.physicalSize = const Size(393, 852);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -53,16 +53,14 @@ void main() {
     await tester.pump();
 
     expect(find.text('FIND MY HAT'), findsOneWidget);
-    expect(find.textContaining('COMING SOON'), findsNothing);
+    expect(find.text('FIT QUIZ'), findsNothing);
+    expect(find.text('MY FIT'), findsNothing);
 
-    await tester.ensureVisible(find.text('FIT QUIZ'));
-    await tester.tap(find.text('FIT QUIZ'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 100));
-
-    expect(find.byType(HeadShapeScreen), findsOneWidget);
-    expect(find.text('Where do you usually feel pressure?'), findsOneWidget);
-    expect(tab('Home'), findsOneWidget);
+    final crown = tester.getTopLeft(find.text('CROWN SHAPES')).dx;
+    final brim = tester.getTopLeft(find.text('BRIM SHAPES')).dx;
+    final measure = tester.getTopLeft(find.text('HOW TO MEASURE')).dx;
+    expect(crown, lessThan(brim));
+    expect(brim, lessThan(measure));
   });
 
   testWidgets('Find Hats nav opens the wizard instead of bare results',
