@@ -38,7 +38,7 @@ Create the workflow from Xcode or App Store Connect:
    cloud build has been manually verified.
 8. Xcode version: latest App Store-accepted release or release candidate, not a
    beta unless Apple explicitly allows beta SDK submissions for that period.
-9. Next Build Number: set to `23` after the `1.0.1 (22)` App Store submission.
+9. Next Build Number: set above the highest build in App Store Connect (`1.0.2 (24)` as of December 2026).
 
 Useful workflow environment variables:
 
