@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'screens/app_shell.dart';
 import 'screens/splash_screen.dart';
@@ -8,6 +9,12 @@ import 'theme/app_colors.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    for (final name in ['Montserrat', 'PlayfairDisplay']) {
+      final text = await rootBundle.loadString('google_fonts/OFL-$name.txt');
+      yield LicenseEntryWithLineBreaks(['google_fonts'], text);
+    }
+  });
   runApp(const HatFinderApp());
 }
 

@@ -3,6 +3,8 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'app_shell.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import '../services/favorites_store.dart';
+import '../services/fit_profile_store.dart';
 import '../services/shopify_service.dart';
 
 /// Warm palette that complements the bronze logo lockup.
@@ -163,11 +165,16 @@ class _SplashScreenState extends State<SplashScreen>
       await prefs.setBool(_prefsLaunchKey, true);
     }
 
-    await Future.delayed(
-      Duration(
-        milliseconds: isReturning ? _returningDelayMs : _firstLaunchDelayMs,
+    // Use the splash time to get everything the home screen shows ready, so
+    // it appears complete instead of filling in piece by piece.
+    await Future.wait<void>([
+      Future<void>.delayed(
+        Duration(
+          milliseconds: isReturning ? _returningDelayMs : _firstLaunchDelayMs,
+        ),
       ),
-    );
+      _warmHomeScreen(),
+    ]);
 
     if (!mounted) return;
 
@@ -190,6 +197,25 @@ class _SplashScreenState extends State<SplashScreen>
         },
       ),
     );
+  }
+
+  Future<void> _warmHomeScreen() async {
+    Future<void> warmImage(String asset) async {
+      if (!mounted) return;
+      await precacheImage(AssetImage(asset), context);
+    }
+
+    try {
+      await Future.wait<void>([
+        FitProfileStore.load(),
+        FavoritesStore.load(),
+        GoogleFonts.pendingFonts(),
+        warmImage('assets/images/home_carousel_western.jpg'),
+        warmImage('assets/images/moon_ridge_logo_horizontal.png'),
+      ]).timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // Never hold the app on the splash screen because a warm-up failed.
+    }
   }
 
   @override

@@ -2242,6 +2242,35 @@ class _HatInputScreenState extends State<HatInputScreen> {
     );
   }
 
+  /// Always takes the same 2px, so the step does not shift when loading ends.
+  Widget _buildCatalogLoadingBar(bool loading) {
+    return SizedBox(
+      height: 2,
+      child: loading
+          ? const LinearProgressIndicator(
+              minHeight: 2,
+              color: AppColors.turquoise,
+            )
+          : null,
+    );
+  }
+
+  /// Keeps hat types in the built-in order so cards do not reshuffle when the
+  /// store's list arrives; types the app does not know yet go last.
+  List<HatShapeInfo> _stableMaterialOrder(List<HatShapeInfo> types) {
+    int rank(HatShapeInfo type) {
+      final index = hatTypes.indexWhere((known) => known.name == type.name);
+      return index < 0 ? hatTypes.length : index;
+    }
+
+    final indexed = types.indexed.toList()
+      ..sort((a, b) {
+        final byRank = rank(a.$2).compareTo(rank(b.$2));
+        return byRank != 0 ? byRank : a.$1.compareTo(b.$1);
+      });
+    return [for (final entry in indexed) entry.$2];
+  }
+
   void _applyFallbackChoices() {
     _materialTypes = List<HatShapeInfo>.from(hatTypes);
     _rawCrownShapes = List<HatShapeInfo>.from(crownShapes);
@@ -2281,7 +2310,9 @@ class _HatInputScreenState extends State<HatInputScreen> {
 
     if (!mounted) return;
     setState(() {
-      _materialTypes = materialStrings.map(_mapStringToHatType).toList();
+      _materialTypes = _stableMaterialOrder(
+        materialStrings.map(_mapStringToHatType).toList(),
+      );
       _rawCrownShapes =
           ShopifyService.filterCrownValidationChoices(crownStrings)
               .map((name) => _mapStringToShapeInfo(name, isCrown: true))
@@ -2717,8 +2748,10 @@ class _HatInputScreenState extends State<HatInputScreen> {
     final current = _currentPageIndex + 1;
     final total = _pages.length;
     final count = _liveMatchCount;
+    // A placeholder while the catalog loads keeps this line from shifting
+    // sideways when the count arrives.
     final countLabel = count == null
-        ? null
+        ? 'finding hats…'
         : (count == 1 ? '1 hat matches' : '$count hats match');
     final muted = GoogleFonts.montserrat(
       fontSize: 11,
@@ -2727,7 +2760,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
       letterSpacing: 1.6,
     );
     return Semantics(
-      label: countLabel == null
+      label: count == null
           ? 'Step $current of $total'
           : 'Step $current of $total. $countLabel so far.',
       excludeSemantics: true,
@@ -2737,17 +2770,17 @@ class _HatInputScreenState extends State<HatInputScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text('STEP $current OF $total', style: muted),
-            if (countLabel != null) ...[
-              Text('   ·   ', style: muted),
-              Text(
-                countLabel,
-                style: GoogleFonts.montserrat(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.turquoise,
-                ),
+            Text('   ·   ', style: muted),
+            Text(
+              countLabel,
+              style: GoogleFonts.montserrat(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: count == null
+                    ? AppColors.espresso.withValues(alpha: 0.35)
+                    : AppColors.turquoise,
               ),
-            ],
+            ),
           ],
         ),
       ),
@@ -2933,11 +2966,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
 
               return Column(
                 children: [
-                  if (catalogLoading)
-                    const LinearProgressIndicator(
-                      minHeight: 2,
-                      color: AppColors.turquoise,
-                    ),
+                  _buildCatalogLoadingBar(catalogLoading),
                   Expanded(
                     child: LayoutBuilder(
                       builder: (context, c) {
@@ -3712,11 +3741,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
 
         return Column(
           children: [
-            if (catalogLoading)
-              const LinearProgressIndicator(
-                minHeight: 2,
-                color: AppColors.turquoise,
-              ),
+            _buildCatalogLoadingBar(catalogLoading),
             _buildWizardStepTitle('Choose a crown shape.'),
             _buildCrownGuideLink(),
             Expanded(
@@ -3804,11 +3829,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
 
         return Column(
           children: [
-            if (catalogLoading)
-              const LinearProgressIndicator(
-                minHeight: 2,
-                color: AppColors.turquoise,
-              ),
+            _buildCatalogLoadingBar(catalogLoading),
             _buildWizardStepTitle('Now the brim.'),
             _buildBrimGuideLink(),
             Expanded(
