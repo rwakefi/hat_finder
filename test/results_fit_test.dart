@@ -85,6 +85,23 @@ void main() {
     await tester.tap(find.text('All').first);
     await tester.pumpAndSettle();
     expect(find.text('Hat B'), findsOneWidget);
+
+    // Search narrows what is on screen; clearing brings it back.
+    await tester.enterText(find.byType(TextField), 'hat b');
+    await tester.pumpAndSettle();
+    expect(find.text('Hat B'), findsOneWidget);
+    expect(find.text('Hat A'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'zzz');
+    await tester.pumpAndSettle();
+    expect(find.text('Nothing here matches "zzz".'), findsOneWidget);
+    await tester.tap(find.text('Clear search and price'));
+    await tester.pumpAndSettle();
+    expect(find.text('Hat A'), findsOneWidget);
+
+    // Tapping a card opens the in-app product page.
+    await tester.tap(find.text('VIEW HAT').first);
+    await tester.pumpAndSettle();
+    expect(find.text('BUY AT MOON RIDGE'), findsOneWidget);
   });
 
   testWidgets('no size chip without a measurement', (tester) async {
