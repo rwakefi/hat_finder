@@ -211,7 +211,7 @@ class _SplashScreenState extends State<SplashScreen>
         FavoritesStore.load(),
         GoogleFonts.pendingFonts(),
         warmImage('assets/images/home_carousel_western.jpg'),
-        warmImage('assets/images/Moon Ridge Header Logo.png'),
+        warmImage('assets/images/moon_ridge_logo_horizontal.png'),
       ]).timeout(const Duration(seconds: 3));
     } catch (_) {
       // Never hold the app on the splash screen because a warm-up failed.

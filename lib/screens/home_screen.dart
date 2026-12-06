@@ -155,9 +155,12 @@ class _HomeScreenState extends State<HomeScreen> {
           onTap: _openMoonRidgeStore,
           behavior: HitTestBehavior.opaque,
           child: Image.asset(
-            'assets/images/Moon Ridge Header Logo.png',
-            height: maxHeight == null ? height : height.clamp(48.0, maxHeight),
+            _homeFooterLogoAsset,
+            height:
+                (maxHeight == null ? height : height.clamp(48.0, maxHeight)) *
+                    _homeFooterLogoScale,
             fit: BoxFit.contain,
+            filterQuality: FilterQuality.medium,
           ),
         ),
       );
@@ -922,6 +925,14 @@ class _WaveBottomClipper extends CustomClipper<Path> {
   bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }
 
+/// The horizontal sign logo: the slash M mark to the left of the wordmark.
+const String _homeFooterLogoAsset =
+    'assets/images/moon_ridge_logo_horizontal.png';
+
+/// The horizontal logo is about five times wider than tall, where the stacked
+/// logo it replaced was twice as wide, so it sits at a fraction of that height.
+const double _homeFooterLogoScale = 0.5;
+
 class _HomeFooterBrand extends StatelessWidget {
   const _HomeFooterBrand({
     required this.onTap,
@@ -950,9 +961,10 @@ class _HomeFooterBrand extends StatelessWidget {
             behavior: HitTestBehavior.opaque,
             child: Center(
               child: Image.asset(
-                'assets/images/moon_ridge_logo_home.png',
-                height: height,
+                _homeFooterLogoAsset,
+                height: height * _homeFooterLogoScale,
                 fit: BoxFit.contain,
+                filterQuality: FilterQuality.medium,
               ),
             ),
           ),
