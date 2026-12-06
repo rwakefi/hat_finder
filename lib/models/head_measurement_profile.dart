@@ -1,3 +1,5 @@
+import 'hat_size.dart';
+
 enum HeadMeasurementSource {
   manual,
 }
@@ -19,6 +21,27 @@ class HeadMeasurementProfile {
     return cm / 2.54;
   }
 
+  /// Best guess at a US hat size: a size the person already knows wins over
+  /// one worked out from the tape measure.
+  HatSizeEstimate? get sizeEstimate =>
+      hatSizeFromKnownSize(knownHatSize) ??
+      hatSizeForCircumferenceCm(circumferenceCm);
+
+  Map<String, dynamic> toJson() => {
+        'circumferenceCm': circumferenceCm,
+        'knownHatSize': knownHatSize,
+      };
+
+  static HeadMeasurementProfile? fromJson(dynamic json) {
+    if (json is! Map) return null;
+    final cm = json['circumferenceCm'];
+    final profile = HeadMeasurementProfile(
+      circumferenceCm: cm is num ? cm.toDouble() : null,
+      knownHatSize: json['knownHatSize'] as String?,
+    );
+    return profile.hasMeasurement ? profile : null;
+  }
+
   bool get hasMeasurement =>
       circumferenceCm != null || (knownHatSize?.trim().isNotEmpty ?? false);
 
@@ -31,7 +54,10 @@ class HeadMeasurementProfile {
     final cm = circumferenceCm;
     final inches = circumferenceInches;
     if (cm != null && inches != null) {
-      return '${cm.toStringAsFixed(1)} cm / ${inches.toStringAsFixed(1)} in';
+      final estimate = sizeEstimate;
+      final base =
+          '${cm.toStringAsFixed(1)} cm / ${inches.toStringAsFixed(1)} in';
+      return estimate == null ? base : '$base, about size ${estimate.label}';
     }
 
     return 'Manual measurement added';

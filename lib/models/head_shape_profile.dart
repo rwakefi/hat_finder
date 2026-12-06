@@ -25,6 +25,26 @@ class HeadShapeProfile {
   final List<String> crownPriorities;
   final List<String> brimPriorities;
 
+  static HeadShapeProfile? fromTypeName(String? name) {
+    for (final profile in const [longOval, roundOval, regularOval]) {
+      if (profile.type.name == name) return profile;
+    }
+    return null;
+  }
+
+  /// Whether a Shopify crown label (for example "Gambler/Telescope/Buckaroo")
+  /// is one of the crowns that tends to suit this head shape.
+  bool favorsCrown(String? crownLabel) =>
+      _matchesAny(crownLabel, crownPriorities);
+
+  bool favorsBrim(String? brimLabel) => _matchesAny(brimLabel, brimPriorities);
+
+  static bool _matchesAny(String? label, List<String> terms) {
+    final normalized = label?.toLowerCase().replaceAll("'s", '') ?? '';
+    if (normalized.trim().isEmpty) return false;
+    return terms.any(normalized.contains);
+  }
+
   static const longOval = HeadShapeProfile(
     type: HeadShapeProfileType.longOval,
     label: 'LONG OVAL',

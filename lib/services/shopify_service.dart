@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
 import '../models/hat.dart';
+import '../models/hat_size.dart';
 import 'catalog_disk_cache.dart';
 
 /// Parsed Shopify metafields for one product (computed once per catalog load).
@@ -131,6 +132,7 @@ class ShopifyService {
     final s = size.trim().toLowerCase();
     if (s.isEmpty) return false;
     if (_isBabyApparelSize(s)) return false;
+    if (isRecognisedHatSizeLabel(s)) return true;
     if (RegExp(r'^\d').hasMatch(s)) return true;
     if (RegExp(
       r'^(xxs|xs|s|m|l|xl|xxl|2xl|3xl|sm|md|lg|one\s*size|osfa|osfm|o/s|standard|adjustable)$',

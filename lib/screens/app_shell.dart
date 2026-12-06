@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../config/app_breakpoints.dart';
+import '../services/fit_profile_store.dart';
 import '../widgets/moon_ridge_bottom_nav.dart';
 import '../widgets/web_content_scope.dart';
 import 'hat_input_screen.dart';
@@ -46,6 +47,23 @@ class _AppShellState extends State<AppShell> {
     statusBarIconBrightness: Brightness.dark,
     statusBarBrightness: Brightness.light,
   );
+
+  @override
+  void initState() {
+    super.initState();
+    FitProfileStore.current.addListener(_onFitProfileChanged);
+    FitProfileStore.load();
+  }
+
+  @override
+  void dispose() {
+    FitProfileStore.current.removeListener(_onFitProfileChanged);
+    super.dispose();
+  }
+
+  void _onFitProfileChanged() {
+    if (mounted) setState(() {});
+  }
 
   void selectTab(int index) => _selectTab(index);
 
@@ -96,6 +114,8 @@ class _AppShellState extends State<AppShell> {
         ),
       1 => HatInputScreen(
           key: ValueKey('hat-input-$_hatInputSession'),
+          headShapeProfile: FitProfileStore.current.value?.shape,
+          headMeasurementProfile: FitProfileStore.current.value?.measurement,
           onExit: () => _selectTab(0),
         ),
       2 => const HeadShapeScreen(),

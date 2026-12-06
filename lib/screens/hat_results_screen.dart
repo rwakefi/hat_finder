@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../config/app_breakpoints.dart';
 import '../services/shopify_service.dart';
 import '../models/hat.dart';
+import '../models/hat_size.dart';
 import '../models/head_measurement_profile.dart';
 import '../models/head_shape_profile.dart';
 import '../theme/moon_ridge_logo_sizes.dart';
@@ -58,6 +59,41 @@ class HatResultsScreen extends StatefulWidget {
 class _HatResultsScreenState extends State<HatResultsScreen> {
   String? _selectedColor;
   String? _selectedVariantSize;
+
+  /// Size chip that means "anything in stock that fits me": the numeric
+  /// size, the matching letter size, or one-size hats.
+  static const _mySizeToken = '__my_size__';
+  late final HatSizeEstimate? _mySize =
+      widget.headMeasurementProfile?.sizeEstimate;
+  bool _hasMySizeMatch = false;
+  bool _appliedMySizeDefault = false;
+
+  List<String> get _sizeOptions => [
+        if (_mySize != null && _hasMySizeMatch) _mySizeToken,
+        ..._resultSizes,
+      ];
+
+  String _sizeChipLabel(String size) =>
+      size == _mySizeToken ? 'My size ${_mySize?.usSize ?? ''}' : size;
+
+  bool _suitsFitProfile(dynamic hat) {
+    final profile = widget.headShapeProfile;
+    if (profile == null) return false;
+    return profile.favorsCrown(
+      ShopifyService.parseMetafieldValue(hat['crownShape']),
+    );
+  }
+
+  /// Hats whose crown suits the saved head shape move to the front; the
+  /// existing order is kept inside each group.
+  List<dynamic> _rankForFit(List<dynamic> hats) {
+    if (widget.headShapeProfile == null) return hats;
+    return [
+      ...hats.where(_suitsFitProfile),
+      ...hats.where((hat) => !_suitsFitProfile(hat)),
+    ];
+  }
+
   String? _selectedBrand;
   List<String> _resultBrands = [];
   Map<String, List<({String color, String variantGid, String? imageUrl})>>
@@ -180,8 +216,8 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
       _exactHats = ShopifyService.orderBallcapResults(exact);
       _closestHats = ShopifyService.orderBallcapResults(closest);
     } else {
-      _exactHats = exact;
-      _closestHats = closest;
+      _exactHats = _rankForFit(exact);
+      _closestHats = _rankForFit(closest);
     }
     final allHats = [..._exactHats, ..._closestHats];
     _rebuildSwatchCache(allHats);
@@ -197,6 +233,17 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
       if (vendor.isNotEmpty) brands.add(vendor);
     }
     _resultSizes = sizes.toList()..sort(ShopifyService.compareHatSizes);
+    final mySize = _mySize;
+    _hasMySizeMatch = mySize != null &&
+        allHats.any((hat) => _hatMatchesSelectedSize(hat, _mySizeToken));
+    if (!_appliedMySizeDefault && _hasMySizeMatch) {
+      // First load: open on hats that are in stock in the person's size.
+      _selectedVariantSize = _mySizeToken;
+    }
+    _appliedMySizeDefault = true;
+    if (_selectedVariantSize == _mySizeToken && !_hasMySizeMatch) {
+      _selectedVariantSize = null;
+    }
     _resultColors = colors.toList()..sort();
     _resultBrands = brands.toList()..sort();
   }
@@ -357,8 +404,9 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
     final source = _fullCatalog;
     if (source == null) return;
     setState(() {
+      final keepMySize = _selectedVariantSize == _mySizeToken;
       _selectedColor = null;
-      _selectedVariantSize = null;
+      _selectedVariantSize = keepMySize ? _mySizeToken : null;
       _selectedBrand = null;
       final result = _filterCatalog(source);
       _showingClosestMatches = result.showingClosestMatchesOnly;
@@ -502,7 +550,12 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
       final node = edge['node'];
       if (node == null || !_variantIsAvailable(node)) continue;
       final size = _variantOptionValue(node, optionName: 'size');
-      if (size != null && size.toLowerCase() == selectedSize.toLowerCase()) {
+      if (size == null) continue;
+      if (selectedSize == _mySizeToken) {
+        if (_mySize?.matchesSizeLabel(size) ?? false) return true;
+        continue;
+      }
+      if (size.toLowerCase() == selectedSize.toLowerCase()) {
         return true;
       }
     }
@@ -1001,9 +1054,9 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
           _buildChipFilterBar<String>(
             icon: Icons.straighten_outlined,
             label: 'SIZE',
-            options: _resultSizes,
+            options: _sizeOptions,
             selected: _selectedVariantSize,
-            labelFor: (size) => size,
+            labelFor: _sizeChipLabel,
             onSelected: (size) => setState(() => _selectedVariantSize = size),
             compact: compactChips,
           ),
@@ -1296,8 +1349,11 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
       ctaLabel = 'Clear brand filter';
       onClear = () => setState(() => _selectedBrand = null);
     } else if (hasUnderlying && (isSize || isColor)) {
-      final what =
-          isSize ? 'size $_selectedVariantSize' : 'color $_selectedColor';
+      final what = isSize
+          ? (_selectedVariantSize == _mySizeToken
+              ? 'your size (${_mySize?.label ?? ''})'
+              : 'size $_selectedVariantSize')
+          : 'color $_selectedColor';
       message = 'No matches in $what.';
       hint = isSize
           ? 'Hats exist for your style — try a nearby size or clear the filter.'
@@ -1489,6 +1545,12 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
                           cacheWidth: imageCacheWidth,
                         ),
                       ),
+                      if (!isBallcap && _suitsFitProfile(hat))
+                        Positioned(
+                          top: 8,
+                          left: 8,
+                          child: _buildFitBadge(),
+                        ),
                       // Laptop/desktop: swatches fit in the image corner because
                       // the larger card has room.  Mobile uses a strip below.
                       if (cardSwatches.isNotEmpty &&
@@ -1800,7 +1862,8 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            '${profile.shortLabel}: ${profile.fitGuidance}',
+            '${profile.shortLabel}: crowns that tend to suit your head shape '
+            'are marked Good Fit and shown first. ${profile.fitGuidance}',
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.montserrat(
@@ -1811,6 +1874,36 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildFitBadge() {
+    final shape = widget.headShapeProfile?.shortLabel ?? '';
+    return Semantics(
+      label: 'Good for a $shape head',
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+        decoration: BoxDecoration(
+          color: _turquoise,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.check_rounded, size: 11, color: _white),
+            const SizedBox(width: 3),
+            Text(
+              'GOOD FIT',
+              style: GoogleFonts.montserrat(
+                fontSize: 8.5,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.5,
+                color: _white,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -1826,7 +1919,10 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: Text(
-            'Size starting point: ${measurement.shortLabel}. ${measurement.guidance}',
+            _mySize != null && _hasMySizeMatch
+                ? 'Your size is about ${_mySize.label}. Tap "My size" to see '
+                    'only hats in stock that fit, including one-size styles.'
+                : 'Size starting point: ${measurement.shortLabel}. ${measurement.guidance}',
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
             style: GoogleFonts.montserrat(

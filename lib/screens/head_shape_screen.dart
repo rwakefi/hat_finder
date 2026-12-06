@@ -8,6 +8,7 @@ import '../theme/moon_ridge_logo_sizes.dart';
 import '../theme/section_title_style.dart';
 import '../theme/wizard_header_spacing.dart';
 import 'head_measurement_screen.dart';
+import '../services/fit_profile_store.dart';
 import 'hat_input_screen.dart';
 import '../theme/app_colors.dart';
 
@@ -95,6 +96,29 @@ class _HeadShapeScreenState extends State<HeadShapeScreen> {
     });
   }
 
+  @override
+  void initState() {
+    super.initState();
+    _restore(FitProfileStore.current.value);
+    FitProfileStore.load().then((saved) {
+      if (!mounted || _result != null || _currentQuestion > 0) return;
+      setState(() => _restore(saved));
+    });
+  }
+
+  /// Opens straight on the saved result so the quiz is only taken once.
+  void _restore(FitProfile? saved) {
+    final shape = saved?.shape;
+    if (shape == null) return;
+    _profile = shape;
+    _result = shape.label;
+    _measurementProfile = saved?.measurement;
+  }
+
+  void _persist() {
+    FitProfileStore.save(shape: _profile, measurement: _measurementProfile);
+  }
+
   void _calculateResult() {
     if (_pressureLocation == 'long_oval' ||
         _rocks == true ||
@@ -108,6 +132,7 @@ class _HeadShapeScreenState extends State<HeadShapeScreen> {
       _result = 'REGULAR OVAL';
       _profile = HeadShapeProfile.regularOval;
     }
+    _persist();
   }
 
   void _reset() {
@@ -120,6 +145,7 @@ class _HeadShapeScreenState extends State<HeadShapeScreen> {
       _profile = null;
       _measurementProfile = null;
     });
+    FitProfileStore.clear();
   }
 
   void _continueToStyles() {
@@ -155,6 +181,7 @@ class _HeadShapeScreenState extends State<HeadShapeScreen> {
     setState(() {
       _measurementProfile = measurement;
     });
+    _persist();
   }
 
   PreferredSizeWidget _buildAppBar() {
@@ -439,7 +466,7 @@ class _HeadShapeScreenState extends State<HeadShapeScreen> {
         _buildPrimaryButton('FIND MY HAT', _continueToStyles),
         const SizedBox(height: 8),
         Text(
-          'Your fit profile travels with you into the search.',
+          'Saved on this phone. Your fit shapes what we show you first.',
           textAlign: TextAlign.center,
           style: GoogleFonts.montserrat(
             fontSize: 12,
@@ -455,7 +482,7 @@ class _HeadShapeScreenState extends State<HeadShapeScreen> {
           _addMeasurement,
         ),
         const SizedBox(height: 12),
-        _buildSecondaryButton('START OVER', _reset),
+        _buildSecondaryButton('RETAKE THE QUIZ', _reset),
       ],
     );
     // Keep the result readable and buttons from stretching on wide web layouts.

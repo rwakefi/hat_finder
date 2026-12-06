@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
+import '../services/fit_profile_store.dart';
 import '../config/app_breakpoints.dart';
 import '../config/app_config.dart';
 import '../screens/shape_guide_screen.dart';
@@ -31,9 +32,20 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  void _onFitChanged() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    FitProfileStore.current.removeListener(_onFitChanged);
+    super.dispose();
+  }
+
   @override
   void initState() {
     super.initState();
+    FitProfileStore.current.addListener(_onFitChanged);
     ShopifyService.preloadWizardCatalog(includeFullCatalog: true);
   }
 
@@ -201,6 +213,13 @@ class _HomeScreenState extends State<HomeScreen> {
         onTap: widget.onFindHat,
         compact: compact,
       ),
+      if (FitProfileStore.current.value != null) ...[
+        SizedBox(height: buttonGap),
+        _MyFitCard(
+          profile: FitProfileStore.current.value!,
+          onTap: widget.onFitGuide,
+        ),
+      ],
       SizedBox(height: buttonGap),
       IntrinsicHeight(
         child: Row(
@@ -1645,6 +1664,91 @@ class _PairPillButton extends StatelessWidget {
                     letterSpacing: 0.8,
                     color: _HomePalette.espresso,
                     height: 1.25,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Saved fit at a glance: head shape and size, tap to review or retake.
+class _MyFitCard extends StatelessWidget {
+  const _MyFitCard({required this.profile, required this.onTap});
+
+  final FitProfile profile;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = profile.measurement?.sizeEstimate;
+    final parts = <String>[
+      if (profile.shape != null) profile.shape!.shortLabel,
+      if (size != null) 'Size ${size.label}',
+    ];
+    final summary = parts.isEmpty ? 'Saved' : parts.join('  ·  ');
+    return Semantics(
+      button: true,
+      label: 'My fit: ${parts.join(', ')}. Tap to review.',
+      child: Material(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: AppColors.turquoise.withValues(alpha: 0.45),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.face_retouching_natural_outlined,
+                  size: 20,
+                  color: AppColors.turquoise,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'MY FIT',
+                        style: GoogleFonts.montserrat(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.4,
+                          color: AppColors.turquoise,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        summary,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.montserrat(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.espresso,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  'EDIT',
+                  style: GoogleFonts.montserrat(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 1.2,
+                    color: AppColors.espresso.withValues(alpha: 0.55),
                   ),
                 ),
               ],
