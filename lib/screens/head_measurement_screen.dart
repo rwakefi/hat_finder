@@ -9,6 +9,7 @@ import '../theme/wizard_header_spacing.dart';
 import '../widgets/shell_tab_bar_footer.dart';
 import '../widgets/web_content_scope.dart';
 import '../theme/app_colors.dart';
+import 'app_shell.dart';
 
 class HeadMeasurementScreen extends StatefulWidget {
   const HeadMeasurementScreen({
@@ -144,7 +145,7 @@ class _HeadMeasurementScreenState extends State<HeadMeasurementScreen> {
         backgroundColor: _surface,
         appBar: _buildAppBar(),
         body: ShellNavigationHost(
-          selectedIndex: 2,
+          selectedIndex: AppShell.fitQuizPage,
           child: WebContentScope(
             child: SingleChildScrollView(
               padding: WizardHeaderSpacing.screenBody,

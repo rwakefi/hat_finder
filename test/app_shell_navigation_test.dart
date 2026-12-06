@@ -3,11 +3,66 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hat_finder/screens/app_shell.dart';
 import 'package:hat_finder/screens/hat_input_screen.dart';
 import 'package:hat_finder/screens/hat_results_screen.dart';
+import 'package:hat_finder/screens/head_shape_screen.dart';
+import 'package:hat_finder/screens/saved_hats_screen.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:hat_finder/services/shopify_service.dart';
 
 void main() {
   setUp(() {
     ShopifyService.clearCache();
+    SharedPreferences.setMockInitialValues({});
+  });
+
+  Finder tab(String label) => find.ancestor(
+        of: find.text(label),
+        matching: find.byType(GestureDetector),
+      );
+
+  testWidgets('bottom bar has four tabs and Saved opens saved hats',
+      (tester) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(MaterialApp(home: AppShell()));
+    await tester.pump();
+
+    for (final label in ['Home', 'Find', 'Saved', 'Shop']) {
+      expect(tab(label), findsOneWidget, reason: label);
+    }
+    expect(find.textContaining('Events /'), findsNothing);
+    expect(find.text('Quiz'), findsNothing);
+
+    await tester.tap(tab('Saved'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byType(SavedHatsScreen), findsOneWidget);
+    expect(find.text('SAVED HATS'), findsOneWidget);
+  });
+
+  testWidgets('fit quiz opens from Home and keeps the tab bar', (tester) async {
+    tester.view.physicalSize = const Size(393, 852);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(MaterialApp(home: AppShell()));
+    await tester.pump();
+
+    expect(find.text('FIND MY HAT'), findsOneWidget);
+    expect(find.textContaining('COMING SOON'), findsNothing);
+
+    await tester.ensureVisible(find.text('FIT QUIZ'));
+    await tester.tap(find.text('FIT QUIZ'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+
+    expect(find.byType(HeadShapeScreen), findsOneWidget);
+    expect(find.text('Where do you usually feel pressure?'), findsOneWidget);
+    expect(tab('Home'), findsOneWidget);
   });
 
   testWidgets('Find Hats nav opens the wizard instead of bare results',

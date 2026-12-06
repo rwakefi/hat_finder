@@ -25,47 +25,35 @@ class MoonRidgeBottomNav extends StatefulWidget {
 enum AppNavLayout { bottom, top }
 
 class _MoonRidgeBottomNavState extends State<MoonRidgeBottomNav> {
-  late int _visualSelectedIndex = widget.selectedIndex;
+  late int _visualSelectedIndex = _tabFor(widget.selectedIndex);
 
   static const _barColor = AppColors.ink;
   static const _active = AppColors.gold;
   static const _inactive = Color(0xFF9E9890);
 
-  static const _labelSlotHeight = 36.0;
-  static const _labelFontSize = 13.0;
+  static const _labelSlotHeight = 44.0;
+  static const _labelFontSize = 11.0;
 
   static const _surface = AppColors.surface;
   static const _border = AppColors.borderCool;
 
   static const _tabs = <_NavTab>[
     _NavTab.label('Home', icon: Icons.home_rounded),
-    _NavTab.stacked(
-      topLine: 'Find',
-      bottomLine: 'Hats',
-      topLabel: 'Find Hats',
-      icon: Icons.search_rounded,
-    ),
-    _NavTab.stacked(
-      topLine: 'Fit',
-      bottomLine: 'Quiz',
-      topLabel: 'Fit Quiz',
-      icon: Icons.face_retouching_natural_rounded,
-    ),
-    _NavTab.label('Shop', icon: Icons.shopping_bag_outlined),
-    _NavTab.stacked(
-      topLine: 'Events /',
-      bottomLine: 'Connect',
-      topLabel: 'Events / Connect',
-      icon: Icons.event_rounded,
-    ),
+    _NavTab.label('Find', icon: Icons.search_rounded, topLabel: 'Find Hats'),
+    _NavTab.label('Saved', icon: Icons.favorite_rounded),
+    _NavTab.label('Shop', icon: Icons.shopping_bag_rounded),
   ];
+
+  /// Pages past the last tab (fit quiz, events) are reached from Home, so
+  /// Home stays lit while they are open.
+  static int _tabFor(int index) => index >= _tabs.length ? 0 : index;
 
   @override
   void didUpdateWidget(covariant MoonRidgeBottomNav oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.selectedIndex != oldWidget.selectedIndex ||
-        widget.selectedIndex != _visualSelectedIndex) {
-      _visualSelectedIndex = widget.selectedIndex;
+    final target = _tabFor(widget.selectedIndex);
+    if (target != _visualSelectedIndex) {
+      _visualSelectedIndex = target;
     }
   }
 
@@ -134,8 +122,8 @@ class _MoonRidgeBottomNavState extends State<MoonRidgeBottomNav> {
     final isMobileWeb = kIsWeb && !AppBreakpoints.useWebTopNavigation(context);
 
     // Apple HIG tab bar content is 49pt; we use a fixed label slot plus padding.
-    final labelSlotHeight = isMobileWeb ? 40.0 : _labelSlotHeight;
-    final topPadding = isMobileWeb ? 12.0 : 11.0;
+    final labelSlotHeight = isMobileWeb ? 46.0 : _labelSlotHeight;
+    final topPadding = isMobileWeb ? 8.0 : 7.0;
     // Extra gap above the home indicator — SafeArea supplies the system inset.
     final extraBottomPadding = hasHomeIndicator
         ? (isMobileWeb ? 8.0 : 6.0)
@@ -261,11 +249,12 @@ class _BottomNavTabItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final color = active ? activeColor : inactiveColor;
     final labelStyle = GoogleFonts.montserrat(
       fontSize: _MoonRidgeBottomNavState._labelFontSize,
       fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-      letterSpacing: 0.8,
-      color: active ? activeColor : inactiveColor,
+      letterSpacing: 0.4,
+      color: color,
       height: 1.1,
     );
 
@@ -273,39 +262,25 @@ class _BottomNavTabItem extends StatelessWidget {
       button: true,
       selected: active,
       label: tab.semanticsLabel,
+      excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: SizedBox(
           height: labelSlotHeight,
-          child: Center(
-            child: tab.isStacked
-                ? FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          tab.topLine!,
-                          textAlign: TextAlign.center,
-                          style: labelStyle,
-                        ),
-                        Text(
-                          tab.bottomLine!,
-                          textAlign: TextAlign.center,
-                          style: labelStyle,
-                        ),
-                      ],
-                    ),
-                  )
-                : Text(
-                    tab.label!,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: labelStyle,
-                  ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(tab.icon, size: 23, color: color),
+              const SizedBox(height: 4),
+              Text(
+                tab.label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: labelStyle,
+              ),
+            ],
           ),
         ),
       ),
@@ -314,33 +289,14 @@ class _BottomNavTabItem extends StatelessWidget {
 }
 
 class _NavTab {
-  const _NavTab.label(this.label, {required this.icon})
-      : topLine = null,
-        bottomLine = null,
-        topLabel = null;
+  const _NavTab.label(this.label, {required this.icon, this.topLabel});
 
-  const _NavTab.stacked({
-    required this.topLine,
-    required this.bottomLine,
-    required this.topLabel,
-    required this.icon,
-  }) : label = null;
-
-  final String? label;
-  final String? topLine;
-  final String? bottomLine;
+  final String label;
   final String? topLabel;
   final IconData icon;
 
-  bool get isStacked => topLine != null && bottomLine != null;
+  String displayLabel({required bool topBar}) =>
+      topBar ? (topLabel ?? label) : label;
 
-  String displayLabel({required bool topBar}) {
-    if (topBar) {
-      return topLabel ?? label ?? '$topLine $bottomLine';
-    }
-    return label ?? topLine ?? '';
-  }
-
-  String get semanticsLabel =>
-      topLabel ?? label ?? (isStacked ? '$topLine $bottomLine' : '');
+  String get semanticsLabel => topLabel ?? label;
 }

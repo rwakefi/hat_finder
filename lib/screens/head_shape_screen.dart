@@ -11,6 +11,7 @@ import 'head_measurement_screen.dart';
 import '../services/fit_profile_store.dart';
 import 'hat_input_screen.dart';
 import '../theme/app_colors.dart';
+import '../widgets/segmented_progress.dart';
 
 class HeadShapeScreen extends StatefulWidget {
   const HeadShapeScreen({super.key});
@@ -278,20 +279,14 @@ class _HeadShapeScreenState extends State<HeadShapeScreen> {
     );
   }
 
-  Widget _buildProgressBar() {
-    final current = _currentQuestion + 1;
-    final total = _questions.length;
-    return Semantics(
-      label: 'Question $current of $total',
-      value: '$current of $total',
-      child: LinearProgressIndicator(
-        value: current / total,
-        backgroundColor: Colors.grey[200],
-        valueColor: const AlwaysStoppedAnimation<Color>(_accent),
-        minHeight: 3,
-      ),
-    );
-  }
+  Widget _buildProgressBar() => ColoredBox(
+        color: _surface,
+        child: SegmentedProgress(
+          total: _questions.length,
+          currentIndex: _currentQuestion,
+          semanticNoun: 'Question',
+        ),
+      );
 
   Widget _buildQuestionnaire() {
     final currentQ = _questions[_currentQuestion];
