@@ -126,7 +126,6 @@ class _AppShellState extends State<AppShell> {
         ),
       AppShell.findTab => HatInputScreen(
           key: ValueKey('hat-input-$_hatInputSession'),
-          headShapeProfile: FitProfileStore.current.value?.shape,
           headMeasurementProfile: FitProfileStore.current.value?.measurement,
           onExit: () => _selectTab(AppShell.homeTab),
         ),

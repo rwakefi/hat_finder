@@ -8,7 +8,6 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
-import '../services/fit_profile_store.dart';
 import '../services/favorites_store.dart';
 import '../config/app_breakpoints.dart';
 import '../config/app_config.dart';
@@ -42,7 +41,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
-    FitProfileStore.current.removeListener(_onFitChanged);
     FavoritesStore.saved.removeListener(_onFitChanged);
     super.dispose();
   }
@@ -50,7 +48,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    FitProfileStore.current.addListener(_onFitChanged);
     FavoritesStore.saved.addListener(_onFitChanged);
     FavoritesStore.load();
     ShopifyService.preloadWizardCatalog(includeFullCatalog: true);
@@ -227,29 +224,23 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
 
-    final fitProfile = FitProfileStore.current.value;
     final List<Widget> mobileButtonChildren = [
       _PrimaryHomeAction(
         title: 'FIND MY HAT',
-        subtitle: fitProfile == null
-            ? 'A few quick questions, then hats that suit you'
-            : 'Matched to your saved fit',
+        subtitle: 'A few quick questions, then hats that suit you',
         onTap: widget.onFindHat,
         compact: compact,
       ),
       SizedBox(height: buttonGap),
-      if (fitProfile != null)
-        _MyFitCard(profile: fitProfile, onTap: widget.onFitGuide)
-      else
-        _HomeInfoCard(
-          icon: Icons.face_retouching_natural_outlined,
-          iconColor: AppColors.turquoise,
-          eyebrow: 'FIT QUIZ',
-          summary: 'Learn your head shape in a minute',
-          action: 'START',
-          semanticLabel: 'Fit quiz. Learn your head shape in a minute.',
-          onTap: widget.onFitGuide,
-        ),
+      _HomeInfoCard(
+        icon: Icons.face_retouching_natural_outlined,
+        iconColor: AppColors.turquoise,
+        eyebrow: 'FIT QUIZ',
+        summary: 'Learn your head shape in a minute',
+        action: 'START',
+        semanticLabel: 'Fit quiz. Learn your head shape in a minute.',
+        onTap: widget.onFitGuide,
+      ),
       SizedBox(height: buttonGap + 6),
       const _HomeSectionLabel('GUIDES'),
       const SizedBox(height: 8),
@@ -257,15 +248,6 @@ class _HomeScreenState extends State<HomeScreen> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: _PairPillButton(
-                icon: Icons.play_circle_outline_rounded,
-                label: 'HOW TO MEASURE',
-                onTap: () => _showVideoModal(context),
-                compact: compact,
-              ),
-            ),
-            const SizedBox(width: 10),
             Expanded(
               child: _PairPillButton(
                 icon: Icons.layers_outlined,
@@ -280,6 +262,15 @@ class _HomeScreenState extends State<HomeScreen> {
                 icon: Icons.border_horizontal,
                 label: 'BRIM SHAPES',
                 onTap: openBrimGuide,
+                compact: compact,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _PairPillButton(
+                icon: Icons.play_circle_outline_rounded,
+                label: 'HOW TO MEASURE',
+                onTap: () => _showVideoModal(context),
                 compact: compact,
               ),
             ),
@@ -1061,28 +1052,6 @@ class _NativeSplitHomeActions extends StatelessWidget {
           children: [
             Expanded(
               child: _GuideTile(
-                icon: Icons.play_circle_outline_rounded,
-                label: 'How to Measure',
-                onTap: onMeasure,
-                spacious: spacious,
-              ),
-            ),
-            SizedBox(width: tileGap),
-            Expanded(
-              child: _GuideTile(
-                icon: Icons.event_rounded,
-                label: 'Events / Connect',
-                onTap: onEvents,
-                spacious: spacious,
-              ),
-            ),
-          ],
-        ),
-        SizedBox(height: tileGap),
-        Row(
-          children: [
-            Expanded(
-              child: _GuideTile(
                 icon: Icons.layers_outlined,
                 label: 'Crown Shapes',
                 onTap: onCrownGuide,
@@ -1095,6 +1064,28 @@ class _NativeSplitHomeActions extends StatelessWidget {
                 icon: Icons.border_horizontal,
                 label: 'Brim Shapes',
                 onTap: onBrimGuide,
+                spacious: spacious,
+              ),
+            ),
+          ],
+        ),
+        SizedBox(height: tileGap),
+        Row(
+          children: [
+            Expanded(
+              child: _GuideTile(
+                icon: Icons.play_circle_outline_rounded,
+                label: 'How to Measure',
+                onTap: onMeasure,
+                spacious: spacious,
+              ),
+            ),
+            SizedBox(width: tileGap),
+            Expanded(
+              child: _GuideTile(
+                icon: Icons.event_rounded,
+                label: 'Events / Connect',
+                onTap: onEvents,
                 spacious: spacious,
               ),
             ),
@@ -1527,33 +1518,7 @@ class _PairPillButton extends StatelessWidget {
   }
 }
 
-/// Saved fit at a glance: head shape and size, tap to review or retake.
-class _MyFitCard extends StatelessWidget {
-  const _MyFitCard({required this.profile, required this.onTap});
-
-  final FitProfile profile;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final size = profile.measurement?.sizeEstimate;
-    final parts = <String>[
-      if (profile.shape != null) profile.shape!.shortLabel,
-      if (size != null) 'Size ${size.label}',
-    ];
-    return _HomeInfoCard(
-      icon: Icons.face_retouching_natural_outlined,
-      iconColor: AppColors.turquoise,
-      eyebrow: 'MY FIT',
-      summary: parts.isEmpty ? 'Saved' : parts.join('  ·  '),
-      action: 'EDIT',
-      semanticLabel: 'My fit: ${parts.join(', ')}. Tap to review.',
-      onTap: onTap,
-    );
-  }
-}
-
-/// Slim status row on the home screen (My Fit, Saved Hats).
+/// Slim status row on the home screen.
 class _HomeInfoCard extends StatelessWidget {
   const _HomeInfoCard({
     required this.icon,

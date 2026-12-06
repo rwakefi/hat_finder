@@ -3,7 +3,6 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../models/hat_size.dart';
-import '../models/head_shape_profile.dart';
 import '../models/product_view.dart';
 import '../services/fit_profile_store.dart';
 import '../theme/app_colors.dart';
@@ -36,7 +35,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   HatSizeEstimate? get _mySize =>
       FitProfileStore.current.value?.measurement?.sizeEstimate;
-  HeadShapeProfile? get _shape => FitProfileStore.current.value?.shape;
 
   @override
   void initState() {
@@ -126,7 +124,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final images = _product.imageUrls;
-    final goodFit = _shape?.favorsCrown(_product.crownShape) ?? false;
 
     return Scaffold(
       backgroundColor: AppColors.surface,
@@ -203,7 +200,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                                     ),
                                   ),
                                   const Spacer(),
-                                  if (goodFit) _buildGoodFitPill(),
                                 ],
                               ),
                               if (_product.colors.length > 1) ...[
@@ -376,31 +372,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             ),
           ),
       ],
-    );
-  }
-
-  Widget _buildGoodFitPill() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: AppColors.turquoise.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.check_rounded, size: 14, color: AppColors.turquoise),
-          const SizedBox(width: 4),
-          Text(
-            'Good for ${_shape?.shortLabel ?? 'your fit'}',
-            style: GoogleFonts.montserrat(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: AppColors.turquoise,
-            ),
-          ),
-        ],
-      ),
     );
   }
 
