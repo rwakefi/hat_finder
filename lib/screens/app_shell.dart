@@ -9,6 +9,7 @@ import '../widgets/web_content_scope.dart';
 import 'hat_input_screen.dart';
 import 'head_shape_screen.dart';
 import 'home_screen.dart';
+import 'saved_hats_screen.dart';
 import 'shop_webview_screen.dart';
 import '../theme/app_colors.dart';
 
@@ -17,6 +18,16 @@ class AppShell extends StatefulWidget {
   AppShell({Key? key}) : super(key: key ?? _navKey);
 
   static final GlobalKey _navKey = GlobalKey();
+
+  static const int homeTab = 0;
+  static const int findTab = 1;
+  static const int savedTab = 2;
+  static const int shopTab = 3;
+
+  /// Reached from Home rather than the tab bar.
+  static const int fitQuizPage = 4;
+  static const int eventsPage = 5;
+  static const int _pageCount = 6;
 
   /// Pops overlay routes and switches the shell tab (e.g. from results).
   static void navigateToTab(int index) {
@@ -36,7 +47,7 @@ class _AppShellState extends State<AppShell> {
   final Set<int> _visitedTabs = {0};
   final Set<int> _deferredTabs = {};
 
-  static const Set<int> _webViewTabs = {3, 4};
+  static const Set<int> _webViewTabs = {AppShell.shopTab, AppShell.eventsPage};
   static const _darkSurfaceOverlayStyle = SystemUiOverlayStyle(
     statusBarColor: Colors.transparent,
     statusBarIconBrightness: Brightness.light,
@@ -107,25 +118,31 @@ class _AppShellState extends State<AppShell> {
     }
 
     return switch (index) {
-      0 => HomeScreen(
-          onFindHat: () => _selectTab(1),
-          onFitGuide: () => _selectTab(2),
-          onShop: () => _selectTab(3),
+      AppShell.homeTab => HomeScreen(
+          onFindHat: () => _selectTab(AppShell.findTab),
+          onFitGuide: () => _selectTab(AppShell.fitQuizPage),
+          onShop: () => _selectTab(AppShell.shopTab),
+          onEvents: () => _selectTab(AppShell.eventsPage),
         ),
-      1 => HatInputScreen(
+      AppShell.findTab => HatInputScreen(
           key: ValueKey('hat-input-$_hatInputSession'),
           headShapeProfile: FitProfileStore.current.value?.shape,
           headMeasurementProfile: FitProfileStore.current.value?.measurement,
-          onExit: () => _selectTab(0),
+          onExit: () => _selectTab(AppShell.homeTab),
         ),
-      2 => const HeadShapeScreen(),
-      3 => ShopWebViewScreen(onBack: () => _selectTab(0)),
-      4 => ShopWebViewScreen(
+      AppShell.savedTab => SavedHatsScreen(
+          onFindHats: () => _selectTab(AppShell.findTab),
+        ),
+      AppShell.shopTab => ShopWebViewScreen(
+          onBack: () => _selectTab(AppShell.homeTab),
+        ),
+      AppShell.fitQuizPage => const HeadShapeScreen(),
+      AppShell.eventsPage => ShopWebViewScreen(
           url: 'https://moonridgecompany.com/pages/book-moonridge',
           title: 'Events / Connect',
-          onBack: () => _selectTab(0),
+          onBack: () => _selectTab(AppShell.homeTab),
           hideHeaderFooter: true,
-          selectedIndex: 4,
+          selectedIndex: AppShell.eventsPage,
         ),
       _ => const SizedBox.shrink(),
     };
@@ -145,7 +162,7 @@ class _AppShellState extends State<AppShell> {
     final content = WebContentScope(
       child: IndexedStack(
         index: _selectedIndex,
-        children: List.generate(5, _buildTab),
+        children: List.generate(AppShell._pageCount, _buildTab),
       ),
     );
     final safeContent = !kIsWeb && _selectedIndex != 0

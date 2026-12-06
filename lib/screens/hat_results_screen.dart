@@ -375,7 +375,10 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
   double _resultsCardAspectRatio(BuildContext context) {
     if (AppBreakpoints.isDesktop(context)) return 0.76;
     if (AppBreakpoints.isLaptop(context)) return 0.70;
-    final height = MediaQuery.sizeOf(context).height;
+    final size = MediaQuery.sizeOf(context);
+    final height = size.height;
+    // Wide phones have room to spare under the specs at the default ratio.
+    if (size.width >= 420 && size.width < 600) return 0.49;
     if (height < 700) return 0.43;
     if (height < 820) return 0.44;
     return 0.45;
@@ -942,22 +945,19 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
 
   Widget _buildResultsBody() {
     if (_resultsLoading) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const CircularProgressIndicator(color: _turquoise),
-            const SizedBox(height: 24),
-            Text(
-              'Finding Your Perfect Hat...',
-              style: GoogleFonts.montserrat(
-                fontSize: 14,
-                color: _espresso.withValues(alpha: 0.5),
-                letterSpacing: 1.5,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
+      return Semantics(
+        label: 'Finding your perfect hat',
+        child: GridView.builder(
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(12),
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: _resultsCrossAxisCount(context),
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            childAspectRatio: _resultsCardAspectRatio(context),
+          ),
+          itemCount: _resultsCrossAxisCount(context) * 2,
+          itemBuilder: (_, __) => const _SkeletonHatCard(),
         ),
       );
     }
@@ -2393,7 +2393,7 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
         Material(
           color: Colors.transparent,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
             decoration: BoxDecoration(
               color: _summaryFiltersExpanded
                   ? _turquoise.withValues(alpha: 0.1)
@@ -2484,10 +2484,8 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
                             button: true,
                             label: 'Clear filters',
                             child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 6,
-                              ),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 8),
                               child: Text(
                                 'CLEAR',
                                 style: GoogleFonts.montserrat(
@@ -2972,4 +2970,59 @@ enum _PriceBand {
   final double max;
 
   bool contains(double? price) => price != null && price >= min && price < max;
+}
+
+/// Grey placeholder shaped like a hat card, shown while results load.
+class _SkeletonHatCard extends StatelessWidget {
+  const _SkeletonHatCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final block = AppColors.espresso.withValues(alpha: 0.07);
+    Widget bar(double widthFactor, double height) => FractionallySizedBox(
+          alignment: Alignment.centerLeft,
+          widthFactor: widthFactor,
+          child: Container(
+            height: height,
+            decoration: BoxDecoration(
+              color: block,
+              borderRadius: BorderRadius.circular(4),
+            ),
+          ),
+        );
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.border),
+      ),
+      padding: const EdgeInsets.all(10),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            flex: 5,
+            child: Container(
+              decoration: BoxDecoration(
+                color: block,
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          bar(0.8, 12),
+          const SizedBox(height: 8),
+          bar(0.4, 14),
+          const Spacer(flex: 3),
+          Container(
+            height: 34,
+            decoration: BoxDecoration(
+              color: block,
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
@@ -9,7 +10,6 @@ import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import '../services/fit_profile_store.dart';
 import '../services/favorites_store.dart';
-import 'saved_hats_screen.dart';
 import '../config/app_breakpoints.dart';
 import '../config/app_config.dart';
 import '../screens/shape_guide_screen.dart';
@@ -23,11 +23,13 @@ class HomeScreen extends StatefulWidget {
     required this.onFindHat,
     required this.onFitGuide,
     required this.onShop,
+    required this.onEvents,
   });
 
   final VoidCallback onFindHat;
   final VoidCallback onFitGuide;
   final VoidCallback onShop;
+  final VoidCallback onEvents;
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -210,58 +212,71 @@ class _HomeScreenState extends State<HomeScreen> {
       child: buildHeroClip(buildHeroStack()),
     );
 
+    void openCrownGuide() {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => ShapeGuideScreen.crown()),
+      );
+    }
+
+    void openBrimGuide() {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => ShapeGuideScreen.brim()),
+      );
+    }
+
+    final fitProfile = FitProfileStore.current.value;
     final List<Widget> mobileButtonChildren = [
-      _OptionBlock(
-        icon: Icons.style_outlined,
-        label: 'FIND MY HAT',
-        emphasized: true,
+      _PrimaryHomeAction(
+        title: 'FIND MY HAT',
+        subtitle: fitProfile == null
+            ? 'A few quick questions, then hats that suit you'
+            : 'Matched to your saved fit',
         onTap: widget.onFindHat,
         compact: compact,
       ),
-      if (FitProfileStore.current.value != null) ...[
-        SizedBox(height: buttonGap),
-        _MyFitCard(
-          profile: FitProfileStore.current.value!,
+      SizedBox(height: buttonGap),
+      if (fitProfile != null)
+        _MyFitCard(profile: fitProfile, onTap: widget.onFitGuide)
+      else
+        _HomeInfoCard(
+          icon: Icons.face_retouching_natural_outlined,
+          iconColor: AppColors.turquoise,
+          eyebrow: 'FIT QUIZ',
+          summary: 'Learn your head shape in a minute',
+          action: 'START',
+          semanticLabel: 'Fit quiz. Learn your head shape in a minute.',
           onTap: widget.onFitGuide,
         ),
-      ],
-      if (FavoritesStore.saved.value.isNotEmpty) ...[
-        SizedBox(height: buttonGap),
-        _HomeInfoCard(
-          icon: Icons.favorite_rounded,
-          iconColor: const Color(0xFFC2453D),
-          eyebrow: 'SAVED HATS',
-          summary: FavoritesStore.saved.value.length == 1
-              ? '1 hat saved'
-              : '${FavoritesStore.saved.value.length} hats saved',
-          action: 'VIEW',
-          semanticLabel: 'Saved hats. Tap to view.',
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => SavedHatsScreen(onFindHats: widget.onFindHat),
-            ),
-          ),
-        ),
-      ],
-      SizedBox(height: buttonGap),
+      SizedBox(height: buttonGap + 6),
+      const _HomeSectionLabel('GUIDES'),
+      const SizedBox(height: 8),
       IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Expanded(
               child: _PairPillButton(
-                icon: Icons.face_outlined,
-                label: 'LEARN YOUR HEAD SHAPE',
-                onTap: widget.onFitGuide,
+                icon: Icons.play_circle_outline_rounded,
+                label: 'HOW TO MEASURE',
+                onTap: () => _showVideoModal(context),
                 compact: compact,
               ),
             ),
-            SizedBox(width: buttonGap),
+            const SizedBox(width: 10),
             Expanded(
               child: _PairPillButton(
-                icon: Icons.shopping_bag_outlined,
-                label: 'JUST TAKE ME TO THE HATS!',
-                onTap: widget.onShop,
+                icon: Icons.layers_outlined,
+                label: 'CROWN SHAPES',
+                onTap: openCrownGuide,
+                compact: compact,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _PairPillButton(
+                icon: Icons.border_horizontal,
+                label: 'BRIM SHAPES',
+                onTap: openBrimGuide,
                 compact: compact,
               ),
             ),
@@ -269,33 +284,14 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ),
       SizedBox(height: buttonGap),
-      _HomeSecondaryActions(
-        rowGap: buttonGap,
-        columnGap: splitLayout ? (isWideDesktop ? 14 : 12) : 12,
-        relaxed: splitLayout,
-        onMeasure: () => _showVideoModal(context),
-        onVirtualMeasure: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Coming soon!'),
-              duration: Duration(seconds: 2),
-            ),
-          );
-        },
-        onCrownGuide: () {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => ShapeGuideScreen.crown(),
-            ),
-          );
-        },
-        onBrimGuide: () {
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (_) => ShapeGuideScreen.brim(),
-            ),
-          );
-        },
+      _HomeInfoCard(
+        icon: Icons.event_rounded,
+        iconColor: AppColors.turquoise,
+        eyebrow: 'EVENTS / CONNECT',
+        summary: 'Book Moon Ridge or get in touch',
+        action: 'OPEN',
+        semanticLabel: 'Events and connect. Book Moon Ridge or get in touch.',
+        onTap: widget.onEvents,
       ),
     ];
 
@@ -305,28 +301,9 @@ class _HomeScreenState extends State<HomeScreen> {
             onFitGuide: widget.onFitGuide,
             onShop: widget.onShop,
             onMeasure: () => _showVideoModal(context),
-            onVirtualMeasure: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Coming soon!'),
-                  duration: Duration(seconds: 2),
-                ),
-              );
-            },
-            onCrownGuide: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => ShapeGuideScreen.crown(),
-                ),
-              );
-            },
-            onBrimGuide: () {
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => ShapeGuideScreen.brim(),
-                ),
-              );
-            },
+            onEvents: widget.onEvents,
+            onCrownGuide: openCrownGuide,
+            onBrimGuide: openBrimGuide,
             footerLogo: buildFooterLogo(
               tabletFooter: nativeTabletStacked || nativeSplit,
             ),
@@ -991,7 +968,7 @@ class _NativeSplitHomeActions extends StatelessWidget {
     required this.onFitGuide,
     required this.onShop,
     required this.onMeasure,
-    required this.onVirtualMeasure,
+    required this.onEvents,
     required this.onCrownGuide,
     required this.onBrimGuide,
     required this.footerLogo,
@@ -1002,7 +979,7 @@ class _NativeSplitHomeActions extends StatelessWidget {
   final VoidCallback onFitGuide;
   final VoidCallback onShop;
   final VoidCallback onMeasure;
-  final VoidCallback onVirtualMeasure;
+  final VoidCallback onEvents;
   final VoidCallback onCrownGuide;
   final VoidCallback onBrimGuide;
   final Widget footerLogo;
@@ -1081,11 +1058,10 @@ class _NativeSplitHomeActions extends StatelessWidget {
             SizedBox(width: tileGap),
             Expanded(
               child: _GuideTile(
-                icon: Icons.straighten_outlined,
-                label: 'Virtual Measure',
-                onTap: onVirtualMeasure,
+                icon: Icons.event_rounded,
+                label: 'Events / Connect',
+                onTap: onEvents,
                 spacious: spacious,
-                comingSoon: true,
               ),
             ),
           ],
@@ -1306,33 +1282,27 @@ class _GuideTile extends StatelessWidget {
     required this.label,
     required this.onTap,
     required this.spacious,
-    this.comingSoon = false,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final bool spacious;
-  final bool comingSoon;
 
   @override
   Widget build(BuildContext context) {
-    final iconColor = comingSoon
-        ? _HomePalette.espresso.withValues(alpha: 0.28)
-        : _HomePalette.turquoise;
-    final textColor = comingSoon
-        ? _HomePalette.espresso.withValues(alpha: 0.38)
-        : _HomePalette.espresso.withValues(alpha: 0.78);
+    const iconColor = _HomePalette.turquoise;
+    final textColor = _HomePalette.espresso.withValues(alpha: 0.78);
 
     return Semantics(
-      button: !comingSoon,
-      label: comingSoon ? '$label — coming soon' : label,
+      button: true,
+      label: label,
       child: Material(
         color: _HomePalette.surface,
         borderRadius: BorderRadius.circular(14),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: comingSoon ? null : onTap,
+          onTap: onTap,
           child: Container(
             padding: EdgeInsets.symmetric(
               vertical: spacious ? 13 : 14,
@@ -1341,9 +1311,7 @@ class _GuideTile extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(14),
               border: Border.all(
-                color: _HomePalette.espresso.withValues(
-                  alpha: comingSoon ? 0.07 : 0.12,
-                ),
+                color: _HomePalette.espresso.withValues(alpha: 0.12),
               ),
             ),
             child: Column(
@@ -1364,19 +1332,6 @@ class _GuideTile extends StatelessWidget {
                     height: 1.25,
                   ),
                 ),
-                if (comingSoon) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    'COMING SOON',
-                    textAlign: TextAlign.center,
-                    style: GoogleFonts.montserrat(
-                      fontSize: 8,
-                      fontWeight: FontWeight.w700,
-                      color: _HomePalette.espresso.withValues(alpha: 0.30),
-                      letterSpacing: 0.8,
-                    ),
-                  ),
-                ],
               ],
             ),
           ),
@@ -1386,77 +1341,85 @@ class _GuideTile extends StatelessWidget {
   }
 }
 
-class _OptionBlock extends StatelessWidget {
-  const _OptionBlock({
-    required this.icon,
-    required this.label,
+/// The one loud button on the home screen.
+class _PrimaryHomeAction extends StatelessWidget {
+  const _PrimaryHomeAction({
+    required this.title,
+    required this.subtitle,
     required this.onTap,
-    this.emphasized = false,
     this.compact = false,
   });
 
-  final IconData icon;
-  final String label;
+  final String title;
+  final String subtitle;
   final VoidCallback onTap;
-  final bool emphasized;
   final bool compact;
 
   @override
   Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: emphasized ? _HomePalette.beige : Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: emphasized
-                  ? _HomePalette.turquoise.withValues(alpha: 0.45)
-                  : _HomePalette.espresso.withValues(alpha: 0.22),
-              width: emphasized ? 1.5 : 1,
-            ),
-            boxShadow: [
-              if (emphasized)
-                BoxShadow(
-                  color: _HomePalette.espresso.withValues(alpha: 0.06),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-            ],
-          ),
+      label: title,
+      hint: subtitle,
+      excludeSemantics: true,
+      child: Material(
+        color: AppColors.espresso,
+        borderRadius: BorderRadius.circular(16),
+        elevation: 3,
+        shadowColor: AppColors.espresso.withValues(alpha: 0.35),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
           child: Padding(
             padding: EdgeInsets.symmetric(
-              vertical: compact ? 14 : 16,
               horizontal: 18,
+              vertical: compact ? 16 : 20,
             ),
             child: Row(
               children: [
-                Icon(
-                  icon,
-                  size: compact ? 22 : 24,
-                  color: _HomePalette.espresso.withValues(alpha: 0.7),
-                ),
-                const SizedBox(width: 14),
                 Expanded(
-                  child: Text(
-                    label,
-                    style: GoogleFonts.montserrat(
-                      fontSize: compact ? 14 : 15,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1.2,
-                      color: _HomePalette.espresso,
-                      height: 1.25,
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        title,
+                        style: GoogleFonts.montserrat(
+                          fontSize: compact ? 16 : 17,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 1.6,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: GoogleFonts.montserrat(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white.withValues(alpha: 0.78),
+                          height: 1.3,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                Icon(
-                  Icons.arrow_forward_ios_rounded,
-                  size: 14,
-                  color: _HomePalette.espresso.withValues(alpha: 0.35),
+                const SizedBox(width: 12),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    color: AppColors.turquoise,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: Colors.white,
+                    size: 22,
+                  ),
                 ),
               ],
             ),
@@ -1467,166 +1430,20 @@ class _OptionBlock extends StatelessWidget {
   }
 }
 
-class _HomeSecondaryActions extends StatelessWidget {
-  const _HomeSecondaryActions({
-    required this.rowGap,
-    required this.columnGap,
-    required this.relaxed,
-    required this.onMeasure,
-    required this.onVirtualMeasure,
-    required this.onCrownGuide,
-    required this.onBrimGuide,
-  });
+class _HomeSectionLabel extends StatelessWidget {
+  const _HomeSectionLabel(this.text);
 
-  final double rowGap;
-  final double columnGap;
-  final bool relaxed;
-  final VoidCallback onMeasure;
-  final VoidCallback onVirtualMeasure;
-  final VoidCallback onCrownGuide;
-  final VoidCallback onBrimGuide;
+  final String text;
 
   @override
   Widget build(BuildContext context) {
-    Widget row(List<Widget> children) {
-      return IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(child: children[0]),
-            SizedBox(width: columnGap),
-            Expanded(child: children[1]),
-          ],
-        ),
-      );
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        row([
-          _SmallBubble(
-            icon: Icons.play_circle_outline_rounded,
-            label: 'How to Measure for Hat Size',
-            onTap: onMeasure,
-            relaxed: relaxed,
-          ),
-          _SmallBubble(
-            icon: Icons.straighten_outlined,
-            label: 'Virtual Head\nMeasurement',
-            onTap: onVirtualMeasure,
-            comingSoon: true,
-            relaxed: relaxed,
-          ),
-        ]),
-        SizedBox(height: rowGap),
-        row([
-          _SmallBubble(
-            icon: Icons.layers_outlined,
-            label: 'Learn About\nCrown Shape',
-            onTap: onCrownGuide,
-            relaxed: relaxed,
-          ),
-          _SmallBubble(
-            icon: Icons.border_horizontal,
-            label: 'Learn About\nBrim Shape',
-            onTap: onBrimGuide,
-            relaxed: relaxed,
-          ),
-        ]),
-      ],
-    );
-  }
-}
-
-class _SmallBubble extends StatelessWidget {
-  const _SmallBubble({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.relaxed = false,
-    this.comingSoon = false,
-  });
-
-  final IconData icon;
-  final String label;
-  final VoidCallback onTap;
-  final bool relaxed;
-  final bool comingSoon;
-
-  @override
-  Widget build(BuildContext context) {
-    final iconColor = comingSoon
-        ? _HomePalette.espresso.withValues(alpha: 0.28)
-        : _HomePalette.turquoise;
-    final textColor = comingSoon
-        ? _HomePalette.espresso.withValues(alpha: 0.38)
-        : _HomePalette.espresso;
-
-    return Semantics(
-      button: !comingSoon,
-      label: comingSoon ? '$label — coming soon' : label,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: comingSoon ? null : onTap,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: _HomePalette.espresso.withValues(
-                alpha: comingSoon ? 0.09 : 0.18,
-              ),
-            ),
-          ),
-          child: Padding(
-            padding: EdgeInsets.symmetric(
-              vertical: relaxed ? 16 : 14,
-              horizontal: relaxed ? 16 : 14,
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  icon,
-                  size: relaxed ? 22 : 20,
-                  color: iconColor,
-                ),
-                SizedBox(width: relaxed ? 12 : 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        label,
-                        style: GoogleFonts.montserrat(
-                          fontSize: relaxed ? 13 : 12,
-                          fontWeight: FontWeight.w600,
-                          letterSpacing: relaxed ? 0.35 : 0.5,
-                          color: textColor,
-                          height: 1.35,
-                        ),
-                      ),
-                      if (comingSoon) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          'COMING SOON',
-                          style: GoogleFonts.montserrat(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            color:
-                                _HomePalette.espresso.withValues(alpha: 0.30),
-                            letterSpacing: 0.6,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
+    return Text(
+      text,
+      style: GoogleFonts.montserrat(
+        fontSize: 11,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 2.2,
+        color: AppColors.espresso.withValues(alpha: 0.5),
       ),
     );
   }

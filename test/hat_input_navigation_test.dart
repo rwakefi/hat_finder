@@ -90,9 +90,10 @@ void main() {
   }
 
   Future<void> tapSelectCrown(WidgetTester tester) async {
-    final description = find.textContaining('industry standard');
-    await tester.ensureVisible(description.first);
-    await tester.tap(description.first);
+    final title = find.textContaining('CATTLEMAN');
+    await tester.ensureVisible(title.first);
+    await tester.pump();
+    await tester.tap(title.first);
     await pumpPageTransition(tester);
   }
 
