@@ -4,12 +4,13 @@ import 'package:google_fonts/google_fonts.dart';
 import '../theme/moon_ridge_logo_sizes.dart';
 import '../widgets/home_social_links.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../theme/app_colors.dart';
 
 class ConnectScreen extends StatelessWidget {
   const ConnectScreen({super.key});
 
-  static const Color _espresso = Color(0xFF2D2926);
-  static const Color _surface = Color(0xFFFAF8F5);
+  static const Color _espresso = AppColors.espresso;
+  static const Color _surface = AppColors.surface;
 
   Future<void> _openSite() async {
     final uri = Uri.parse('https://moonridgecompany.com');

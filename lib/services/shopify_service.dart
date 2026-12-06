@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import '../config/app_config.dart';
 import '../models/hat.dart';
+import 'catalog_disk_cache.dart';
 
 /// Parsed Shopify metafields for one product (computed once per catalog load).
 class _ProductMeta {
@@ -28,17 +29,39 @@ class _ProductMeta {
       ShopifyService.parseMetafieldValue(product['outdoors']);
 }
 
+/// Shopify answered, but not with a usable catalog page.
+class StorefrontQueryException implements Exception {
+  const StorefrontQueryException(this.message);
+  final String message;
+
+  @override
+  String toString() => message;
+}
+
+class _DiskCatalog {
+  _DiskCatalog(this.products, this.savedAt);
+  final List<dynamic> products;
+  final DateTime savedAt;
+  Duration get age => DateTime.now().difference(savedAt);
+}
+
 class ShopifyService {
+  /// A saved catalog older than this is only used when the network fails.
+  static const Duration _diskMaxAge = Duration(days: 14);
+  static const int _diskSchemaVersion = 1;
+  static const int _initialPageSize = 250;
+  static const int _minPageSize = 25;
+  static const int _maxCatalogPages = 80;
+  static const int _maxVariantPages = 10;
+  static Future<void>? _backgroundRefresh;
+
   static const Duration _cacheTtl = Duration(minutes: 15);
   static const Duration _requestTimeout = Duration(seconds: 12);
 
   static final Map<String, _ProductMeta> _parsedMetaById = {};
 
-  static List<dynamic>? _cachedLiteProducts;
   static List<dynamic>? _cachedFullProducts;
-  static DateTime? _liteCacheTime;
   static DateTime? _cachedFullTime;
-  static Future<List<dynamic>>? _inflightLite;
   static Future<List<dynamic>>? _inflightFull;
 
   static Map<String, List<String>>? _cachedValidationChoices;
@@ -503,21 +526,30 @@ class ShopifyService {
     return scan(material: null);
   }
 
-  /// Returns cached full catalog if splash/home preload already finished.
+  /// Bumps whenever a background refresh swaps in a newer catalog, so open
+  /// screens can choose to rebuild.
+  static final ValueNotifier<int> catalogRevision = ValueNotifier<int>(0);
+
+  /// Test seam: replaces the Storefront transport.
+  @visibleForTesting
+  static Future<Map<String, dynamic>> Function(
+    String query,
+    Map<String, dynamic> variables,
+  )? storefrontTransportOverride;
+
+  /// Returns the in-memory catalog when one is loaded. A stale copy is still
+  /// returned (and refreshed in the background) so screens never block on the
+  /// network once any catalog is available.
   static List<dynamic>? peekFullProducts() {
-    if (_cachedFullProducts != null && _isCacheValid(_cachedFullTime)) {
-      return _cachedFullProducts;
-    }
-    return null;
+    final cached = _cachedFullProducts;
+    if (cached == null) return null;
+    if (!_isCacheValid(_cachedFullTime)) _refreshInBackground();
+    return cached;
   }
 
-  /// Returns cached lite catalog if splash/home preload already finished.
-  static List<dynamic>? peekLiteProducts() {
-    if (_cachedLiteProducts != null && _isCacheValid(_liteCacheTime)) {
-      return _cachedLiteProducts;
-    }
-    return null;
-  }
+  /// Kept for callers of the old two-tier API; the wizard needs metafields,
+  /// so there is a single catalog now.
+  static List<dynamic>? peekLiteProducts() => peekFullProducts();
 
   static Map<String, List<String>>? peekValidationChoices() {
     if (_cachedValidationChoices != null &&
@@ -527,63 +559,134 @@ class ShopifyService {
     return null;
   }
 
-  /// Lightweight catalog for the input wizard (no per-variant inventory).
-  static Future<List<dynamic>> fetchLiteProducts({bool forceRefresh = false}) {
-    return _fetchProducts(
-      lite: true,
-      forceRefresh: forceRefresh,
-    );
-  }
+  static Future<List<dynamic>> fetchLiteProducts({bool forceRefresh = false}) =>
+      fetchFullProducts(forceRefresh: forceRefresh);
 
-  /// Full catalog for results (variants + inventory for swatches).
+  /// Whole hat catalog (all pages, all variants).
+  ///
+  /// Order of preference: fresh memory, then the copy saved on the device
+  /// (refreshing in the background when it is old), then the network.
   static Future<List<dynamic>> fetchFullProducts({bool forceRefresh = false}) {
-    return _fetchProducts(
-      lite: false,
-      forceRefresh: forceRefresh,
-    );
-  }
-
-  static Future<List<dynamic>> _fetchProducts({
-    required bool lite,
-    bool forceRefresh = false,
-  }) async {
-    final cached = lite ? _cachedLiteProducts : _cachedFullProducts;
-    final cachedAt = lite ? _liteCacheTime : _cachedFullTime;
-
-    if (!forceRefresh && cached != null && _isCacheValid(cachedAt)) {
-      return cached;
+    final cached = _cachedFullProducts;
+    if (!forceRefresh && cached != null) {
+      if (!_isCacheValid(_cachedFullTime)) _refreshInBackground();
+      return Future.value(cached);
     }
 
-    final inflight = lite ? _inflightLite : _inflightFull;
+    final inflight = _inflightFull;
     if (inflight != null) return inflight;
 
-    final future = _downloadProducts(lite: lite).then((products) {
-      _clearParsedMeta();
-      if (lite) {
-        _cachedLiteProducts = products;
-        _liteCacheTime = DateTime.now();
-        _inflightLite = null;
-      } else {
-        _cachedFullProducts = products;
-        _cachedFullTime = DateTime.now();
-        _inflightFull = null;
-      }
-      return products;
-    }).catchError((Object e) {
-      if (lite) {
-        _inflightLite = null;
-      } else {
-        _inflightFull = null;
-      }
-      throw e;
+    final future = _loadCatalog(forceRefresh: forceRefresh).whenComplete(() {
+      _inflightFull = null;
     });
-
-    if (lite) {
-      _inflightLite = future;
-    } else {
-      _inflightFull = future;
-    }
+    _inflightFull = future;
     return future;
+  }
+
+  static Future<List<dynamic>> _loadCatalog(
+      {required bool forceRefresh}) async {
+    _DiskCatalog? disk;
+    if (!forceRefresh) {
+      disk = await _readDiskCatalog();
+      if (disk != null && disk.age < _diskMaxAge) {
+        _storeInMemory(disk.products, disk.savedAt);
+        if (!_isCacheValid(disk.savedAt)) _refreshInBackground();
+        return disk.products;
+      }
+    }
+
+    try {
+      return await _refreshFromNetwork();
+    } catch (_) {
+      // Offline with an old saved copy: better than an error screen.
+      disk ??= await _readDiskCatalog();
+      if (disk != null) {
+        _storeInMemory(disk.products, disk.savedAt);
+        return disk.products;
+      }
+      rethrow;
+    }
+  }
+
+  static void _storeInMemory(List<dynamic> products, DateTime loadedAt) {
+    _clearParsedMeta();
+    _cachedFullProducts = products;
+    _cachedFullTime = loadedAt;
+  }
+
+  static Future<List<dynamic>> _refreshFromNetwork() async {
+    final rawNodes = await _downloadRawNodes();
+    final products = kIsWeb
+        ? _transformRawNodes(rawNodes)
+        : await compute(_transformRawNodes, rawNodes);
+    final now = DateTime.now();
+    _storeInMemory(products, now);
+    unawaited(_writeDiskCatalog(rawNodes, now));
+    return products;
+  }
+
+  static void _refreshInBackground() {
+    if (_backgroundRefresh != null) return;
+    _backgroundRefresh = _refreshFromNetwork().then<void>((_) {
+      catalogRevision.value++;
+    }).catchError((Object error) {
+      debugPrint('Catalog background refresh failed: $error');
+    }).whenComplete(() {
+      _backgroundRefresh = null;
+    });
+  }
+
+  static Future<_DiskCatalog?> _readDiskCatalog() async {
+    try {
+      final raw = await readCatalogCache();
+      if (raw == null || raw.isEmpty) return null;
+      final decoded = kIsWeb
+          ? _decodeDiskCatalog(raw)
+          : await compute(_decodeDiskCatalog, raw);
+      if (decoded == null) return null;
+      final savedAt = DateTime.tryParse(decoded['savedAt'] as String? ?? '');
+      final products = decoded['products'] as List<dynamic>?;
+      if (savedAt == null || products == null || products.isEmpty) return null;
+      return _DiskCatalog(products, savedAt);
+    } catch (e) {
+      debugPrint('Saved catalog unreadable: $e');
+      return null;
+    }
+  }
+
+  @visibleForTesting
+  static String encodeCatalogForDisk(
+          List<dynamic> rawNodes, DateTime savedAt) =>
+      jsonEncode({
+        'schema': _diskSchemaVersion,
+        'savedAt': savedAt.toIso8601String(),
+        'nodes': rawNodes,
+      });
+
+  @visibleForTesting
+  static Map<String, dynamic>? decodeSavedCatalogForTest(String raw) =>
+      _decodeDiskCatalog(raw);
+
+  static Map<String, dynamic>? _decodeDiskCatalog(String raw) {
+    final data = jsonDecode(raw);
+    if (data is! Map || data['schema'] != _diskSchemaVersion) return null;
+    final nodes = data['nodes'];
+    if (nodes is! List) return null;
+    return {
+      'savedAt': data['savedAt'],
+      'products': _transformRawNodes(nodes),
+    };
+  }
+
+  static Future<void> _writeDiskCatalog(
+    List<dynamic> rawNodes,
+    DateTime savedAt,
+  ) async {
+    try {
+      await writeCatalogCache(encodeCatalogForDisk(rawNodes, savedAt));
+    } catch (e) {
+      debugPrint('Could not save catalog: $e');
+    }
   }
 
   @visibleForTesting
@@ -596,8 +699,16 @@ class ShopifyService {
       throw Exception('GraphQL Error: ${data['errors']}');
     }
     final nodes = (data['data']['products']['edges'] as List<dynamic>)
-        .map((p) => p['node'] as Map<String, dynamic>)
-        .map((node) {
+        .map((p) => p['node'])
+        .toList();
+    return _transformRawNodes(nodes);
+  }
+
+  /// Maps raw Storefront product nodes to the shape the UI reads and drops
+  /// anything that is not a hat.
+  static List<dynamic> _transformRawNodes(List<dynamic> rawNodes) {
+    final nodes =
+        rawNodes.map((n) => Map<String, dynamic>.from(n as Map)).map((node) {
       final metafields = node['metafields'] as List<dynamic>? ?? [];
       final meta = <String, dynamic>{};
       for (final mf in metafields) {
@@ -650,46 +761,19 @@ class ShopifyService {
     return _eligibleCatalogProducts(nodes);
   }
 
-  static Future<List<dynamic>> _downloadProducts({required bool lite}) async {
-    final query = lite
-        ? r"""
-    {
-      products(first: 250) {
-        edges {
-          node {
-            id
-            title
-            vendor
-            productType
-            handle
-            onlineStoreUrl
-            tags
-            totalInventory
-            priceRange {
-              minVariantPrice { amount currencyCode }
-            }
-            images(first: 1) {
-              edges { node { url altText } }
-            }
-            variants(first: 50) {
-              edges {
-                node {
+  static const String _variantFields = r"""
                   id
                   title
                   price { amount currencyCode }
+                  compareAtPrice { amount currencyCode }
                   selectedOptions { name value }
                   availableForSale
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-    """
-        : r"""
-    {
-      products(first: 250) {
+  """;
+
+  static const String _productsQuery = r"""
+    query HatFinderCatalog($first: Int!, $after: String) {
+      products(first: $first, after: $after) {
+        pageInfo { hasNextPage endCursor }
         edges {
           node {
             id
@@ -700,20 +784,20 @@ class ShopifyService {
             onlineStoreUrl
             tags
             totalInventory
+            createdAt
+            description
             priceRange {
               minVariantPrice { amount currencyCode }
             }
             images(first: 10) {
               edges { node { url altText } }
             }
-            variants(first: 50) {
+            variants(first: 100) {
+              pageInfo { hasNextPage endCursor }
               edges {
-                node {
-                  id
-                  title
-                  price { amount currencyCode }
-                  selectedOptions { name value }
-                  availableForSale
+                node {""" +
+      _variantFields +
+      r"""
                 }
               }
             }
@@ -737,6 +821,31 @@ class ShopifyService {
     }
     """;
 
+  static const String _moreVariantsQuery = r"""
+    query HatFinderMoreVariants($id: ID!, $after: String) {
+      node(id: $id) {
+        ... on Product {
+          variants(first: 250, after: $after) {
+            pageInfo { hasNextPage endCursor }
+            edges {
+              node {""" +
+      _variantFields +
+      r"""
+              }
+            }
+          }
+        }
+      }
+    }
+    """;
+
+  static Future<Map<String, dynamic>> _postStorefront(
+    String query,
+    Map<String, dynamic> variables,
+  ) async {
+    final override = storefrontTransportOverride;
+    if (override != null) return override(query, variables);
+
     final response = await http
         .post(
           Uri.parse(AppConfig.storefrontApiUrl),
@@ -744,19 +853,97 @@ class ShopifyService {
             'Content-Type': 'application/json',
             'X-Shopify-Storefront-Access-Token': AppConfig.storefrontApiToken,
           },
-          body: jsonEncode({'query': query}),
+          body: jsonEncode({'query': query, 'variables': variables}),
         )
         .timeout(_requestTimeout);
 
     if (response.statusCode != 200) {
-      throw Exception('Failed to load products: HTTP ${response.statusCode}');
+      throw StorefrontQueryException(
+        'Failed to load products: HTTP ${response.statusCode}',
+      );
+    }
+    final data = jsonDecode(response.body);
+    if (data is! Map<String, dynamic>) {
+      throw const StorefrontQueryException('Unexpected catalog response');
+    }
+    if (data['errors'] != null && data['data'] == null) {
+      throw StorefrontQueryException('GraphQL Error: ${data['errors']}');
+    }
+    return data;
+  }
+
+  /// Downloads every product page, then any variants beyond the first 100.
+  ///
+  /// If Shopify rejects a page (for example a query that is too large), the
+  /// page size is halved and the same cursor is retried.
+  static Future<List<dynamic>> _downloadRawNodes() async {
+    final nodes = <dynamic>[];
+    String? cursor;
+    var pageSize = _initialPageSize;
+
+    for (var page = 0; page < _maxCatalogPages; page++) {
+      Map<String, dynamic> data;
+      try {
+        data = await _postStorefront(
+          _productsQuery,
+          {'first': pageSize, 'after': cursor},
+        );
+      } on StorefrontQueryException {
+        if (pageSize <= _minPageSize) rethrow;
+        pageSize = pageSize ~/ 2;
+        page--;
+        continue;
+      }
+
+      final products = data['data']?['products'];
+      if (products is! Map) {
+        throw const StorefrontQueryException(
+            'Catalog response had no products');
+      }
+      for (final edge in (products['edges'] as List<dynamic>? ?? [])) {
+        final node = edge?['node'];
+        if (node != null) nodes.add(node);
+      }
+      final pageInfo = products['pageInfo'];
+      if (pageInfo is! Map || pageInfo['hasNextPage'] != true) break;
+      cursor = pageInfo['endCursor'] as String?;
+      if (cursor == null) break;
     }
 
-    // Web release builds can fail silently in isolates; parse on main thread.
-    if (kIsWeb) {
-      return _parseProductNodes(response.body);
+    for (final node in nodes) {
+      await _completeVariants(node);
     }
-    return compute(_parseProductNodes, response.body);
+    return nodes;
+  }
+
+  static Future<void> _completeVariants(dynamic node) async {
+    final variants = node['variants'];
+    if (variants is! Map) return;
+    var pageInfo = variants['pageInfo'];
+    final edges = List<dynamic>.from(variants['edges'] as List<dynamic>? ?? []);
+
+    for (var page = 0;
+        page < _maxVariantPages &&
+            pageInfo is Map &&
+            pageInfo['hasNextPage'] == true &&
+            pageInfo['endCursor'] != null;
+        page++) {
+      try {
+        final data = await _postStorefront(
+          _moreVariantsQuery,
+          {'id': node['id'], 'after': pageInfo['endCursor']},
+        );
+        final more = data['data']?['node']?['variants'];
+        if (more is! Map) break;
+        edges.addAll(more['edges'] as List<dynamic>? ?? []);
+        pageInfo = more['pageInfo'];
+      } catch (e) {
+        // Keep the variants we have rather than failing the whole catalog.
+        debugPrint('Could not load extra variants for ${node['id']}: $e');
+        break;
+      }
+    }
+    node['variants'] = {'edges': edges};
   }
 
   static Future<List<dynamic>> searchHats({
@@ -1201,13 +1388,9 @@ class ShopifyService {
   }
 
   /// Call during splash so the hat wizard opens with catalog already in memory.
-  static void preloadWizardCatalog({bool includeFullCatalog = false}) {
+  static void preloadWizardCatalog({bool includeFullCatalog = true}) {
     _preload('validation choices', fetchValidationChoices());
-    if (includeFullCatalog) {
-      _preload('full catalog', fetchFullProducts());
-    } else {
-      _preload('lite catalog', fetchLiteProducts());
-    }
+    _preload('catalog', fetchFullProducts());
   }
 
   static void _preload<T>(String label, Future<T> future) {
@@ -1223,15 +1406,13 @@ class ShopifyService {
 
   /// Clears caches (useful for tests or pull-to-refresh later).
   static void clearCache() {
-    _cachedLiteProducts = null;
     _cachedFullProducts = null;
-    _liteCacheTime = null;
     _cachedFullTime = null;
     _cachedValidationChoices = null;
     _validationCacheTime = null;
-    _inflightLite = null;
     _inflightFull = null;
     _inflightValidation = null;
+    _backgroundRefresh = null;
     _clearParsedMeta();
   }
 }

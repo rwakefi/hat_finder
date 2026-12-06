@@ -9,6 +9,7 @@ import '../theme/section_title_style.dart';
 import '../theme/wizard_header_spacing.dart';
 import 'head_measurement_screen.dart';
 import 'hat_input_screen.dart';
+import '../theme/app_colors.dart';
 
 class HeadShapeScreen extends StatefulWidget {
   const HeadShapeScreen({super.key});
@@ -18,11 +19,11 @@ class HeadShapeScreen extends StatefulWidget {
 }
 
 class _HeadShapeScreenState extends State<HeadShapeScreen> {
-  static const Color _espresso = Color(0xFF2D2926);
-  static const Color _surface = Color(0xFFFAF8F5);
-  static const Color _accent = Color(0xFF559C99);
-  static const Color _bannerBg = Color(0xFFF4F1EA);
-  static const Color _border = Color(0xFFE4DED1);
+  static const Color _espresso = AppColors.espresso;
+  static const Color _surface = AppColors.surface;
+  static const Color _accent = AppColors.turquoise;
+  static const Color _bannerBg = AppColors.banner;
+  static const Color _border = AppColors.border;
 
   int _currentQuestion = 0;
   String? _pressureLocation;
@@ -183,9 +184,8 @@ class _HeadShapeScreenState extends State<HeadShapeScreen> {
       elevation: 0,
       scrolledUnderElevation: 0,
       foregroundColor: _espresso,
-      toolbarHeight: MoonRidgeLogoSizes.secondaryAppBar +
-          WizardHeaderSpacing.gap +
-          18,
+      toolbarHeight:
+          MoonRidgeLogoSizes.secondaryAppBar + WizardHeaderSpacing.gap + 18,
       centerTitle: true,
       title: Column(
         mainAxisSize: MainAxisSize.min,

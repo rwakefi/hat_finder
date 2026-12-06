@@ -1,6 +1,5 @@
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel, Field
 import os
 import time
 import json
@@ -19,6 +18,9 @@ PORT = int(os.environ.get("PORT", 8081))
 DATABASE_URL = os.environ.get("DATABASE_URL")
 SHOPIFY_ACCESS_TOKEN = os.environ.get("SHOPIFY_ACCESS_TOKEN")
 SHOPIFY_STORE_URL = os.environ.get("SHOPIFY_STORE_URL", "https://raftermhatco.myshopify.com")
+# Shopify retires API versions about a year after release; keep in step with
+# shopifyApiVersion in lib/config/app_config.dart.
+SHOPIFY_API_VERSION = os.environ.get("SHOPIFY_API_VERSION", "2026-10")
 SHOPIFY_CACHE_TTL_SECONDS = int(os.environ.get("SHOPIFY_CACHE_TTL_SECONDS", "300"))
 SHOPIFY_DB_CACHE_TTL_SECONDS = int(os.environ.get("SHOPIFY_DB_CACHE_TTL_SECONDS", "3600"))
 CACHE_REFRESH_TOKEN = os.environ.get("CACHE_REFRESH_TOKEN")
@@ -144,7 +146,7 @@ async def _shopify_graphql(query: str) -> dict:
     if _http_client is None:
         raise HTTPException(status_code=500, detail="HTTP client not initialized")
 
-    url = f"{SHOPIFY_STORE_URL}/admin/api/2024-01/graphql.json"
+    url = f"{SHOPIFY_STORE_URL}/admin/api/{SHOPIFY_API_VERSION}/graphql.json"
     headers = {
         "Content-Type": "application/json",
         "X-Shopify-Access-Token": SHOPIFY_ACCESS_TOKEN,
@@ -426,7 +428,7 @@ if ALLOWED_ORIGINS:
         CORSMiddleware,
         allow_origins=ALLOWED_ORIGINS,
         allow_credentials=False,
-        allow_methods=["GET", "POST", "OPTIONS"],
+        allow_methods=["GET", "OPTIONS"],
         allow_headers=["Content-Type", "X-Cache-Refresh-Token"],
     )
 
@@ -445,19 +447,6 @@ async def get_shopify_products(
     except Exception as e:
         print(f"⚠️ Failed to resolve Shopify products: {e}")
         raise HTTPException(status_code=500, detail="Unable to load catalog")
-
-class ChatRequest(BaseModel):
-    query: str = Field(..., min_length=1, max_length=1000)
-
-@app.post("/api/chat")
-async def chat_with_agent(request: ChatRequest):
-    from agents import router_agent
-    try:
-        response = await router_agent(request.query)
-        return {"response": response}
-    except Exception as e:
-        print(f"⚠️ Chat agent failed: {e}")
-        raise HTTPException(status_code=500, detail="Unable to complete chat request")
 
 @app.get("/api/validation_choices")
 async def get_validation_choices(

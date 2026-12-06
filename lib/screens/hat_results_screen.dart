@@ -11,6 +11,7 @@ import '../utils/storefront_links.dart';
 import '../widgets/fine_tuning_tray.dart';
 import '../widgets/shell_tab_bar_footer.dart';
 import '../widgets/web_content_scope.dart';
+import '../theme/app_colors.dart';
 
 class HatResultsScreen extends StatefulWidget {
   final HeadShapeProfile? headShapeProfile;
@@ -25,6 +26,7 @@ class HatResultsScreen extends StatefulWidget {
   /// Instant results from the wizard cache (full catalog loaded in background).
   final List<dynamic>? preloadedHats;
   final bool showingClosestMatches;
+
   /// True when the brim step was skipped because no brim shapes matched.
   final bool noBrimResults;
   final List<HatShapeInfo>? crownShapeOptions;
@@ -85,11 +87,11 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
   bool _canScrollDown = false;
 
   // Brand colors — consistent with the rest of the app & moonridgecompany.com
-  static const Color _espresso = Color(0xFF2D2926);
-  static const Color _turquoise = Color(0xFF559C99);
+  static const Color _espresso = AppColors.espresso;
+  static const Color _turquoise = AppColors.turquoise;
   static const Color _white = Colors.white;
   static const Color _offWhite = Color(0xFFF8F7F5);
-  static const Color _borderGrey = Color(0xFFE8E5E1);
+  static const Color _borderGrey = AppColors.borderCool;
 
   @override
   void initState() {
@@ -163,10 +165,8 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
         brimShape: _filterBrimShape,
         brimWidths: _filterBrimWidths.isEmpty ? null : _filterBrimWidths,
       );
-      closest = closestRaw
-          .where((p) => !exactIds.contains(p['id']))
-          .take(4)
-          .toList();
+      closest =
+          closestRaw.where((p) => !exactIds.contains(p['id'])).take(4).toList();
     }
     return (exact: exact, closest: closest);
   }
@@ -227,7 +227,8 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
   }
 
   List<dynamic> get _displayExactHats => _applySizeAndColorFilters(_exactHats);
-  List<dynamic> get _displayClosestHats => _applySizeAndColorFilters(_closestHats);
+  List<dynamic> get _displayClosestHats =>
+      _applySizeAndColorFilters(_closestHats);
 
   List<double> _computeCrownHeightOptions() {
     final baseline = defaultCrownHeightOptions();
@@ -289,7 +290,8 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
       _filterCrownHeights.isNotEmpty ||
       _filterBrimWidths.isNotEmpty;
 
-  ({List<dynamic> exact, List<dynamic> closest, bool showingClosestMatchesOnly}) _filterCatalog(List<dynamic> catalog) {
+  ({List<dynamic> exact, List<dynamic> closest, bool showingClosestMatchesOnly})
+      _filterCatalog(List<dynamic> catalog) {
     final filterArgs = (
       hatType: _filterHatType,
       westernStyle: _showsWesternStyleFilter ? _filterWesternStyle : null,
@@ -736,8 +738,8 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
   void _onResultsScroll() {
     if (!_resultsScrollController.hasClients) return;
     final pos = _resultsScrollController.position;
-    final canScroll = pos.maxScrollExtent > 0 &&
-        pos.pixels < pos.maxScrollExtent - 24;
+    final canScroll =
+        pos.maxScrollExtent > 0 && pos.pixels < pos.maxScrollExtent - 24;
     if (canScroll != _canScrollDown) {
       setState(() => _canScrollDown = canScroll);
     }
@@ -766,8 +768,8 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
           button: true,
           child: IconButton(
             tooltip: 'Back',
-            icon: const Icon(
-                Icons.arrow_back_ios_new, color: _espresso, size: 20),
+            icon: const Icon(Icons.arrow_back_ios_new,
+                color: _espresso, size: 20),
             onPressed: () {
               if (Navigator.canPop(context)) {
                 Navigator.pop(context);
@@ -986,7 +988,9 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
     final displayClosest = _displayClosestHats;
 
     final crossAxisCount = _resultsCrossAxisCount(context);
-    final emptySlots = (crossAxisCount - (displayExact.length % crossAxisCount)) % crossAxisCount;
+    final emptySlots =
+        (crossAxisCount - (displayExact.length % crossAxisCount)) %
+            crossAxisCount;
     final showScrollPrompt = emptySlots > 0 && displayClosest.isNotEmpty;
     final exactGridItemCount = displayExact.length + (showScrollPrompt ? 1 : 0);
 
@@ -1038,75 +1042,80 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
                     CustomScrollView(
                       controller: _resultsScrollController,
                       slivers: [
-                    if (displayExact.isNotEmpty)
-                      SliverPadding(
-                        padding: EdgeInsets.fromLTRB(
-                          12,
-                          12,
-                          12,
-                          displayClosest.isNotEmpty ? 12 : 80,
-                        ),
-                        sliver: SliverGrid(
-                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: _resultsCrossAxisCount(context),
-                            crossAxisSpacing: 10,
-                            mainAxisSpacing: 10,
-                            childAspectRatio: _resultsCardAspectRatio(context),
+                        if (displayExact.isNotEmpty)
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(
+                              12,
+                              12,
+                              12,
+                              displayClosest.isNotEmpty ? 12 : 80,
+                            ),
+                            sliver: SliverGrid(
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: _resultsCrossAxisCount(context),
+                                crossAxisSpacing: 10,
+                                mainAxisSpacing: 10,
+                                childAspectRatio:
+                                    _resultsCardAspectRatio(context),
+                              ),
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  if (index < displayExact.length) {
+                                    return RepaintBoundary(
+                                      child: _buildHatCard(displayExact[index]),
+                                    );
+                                  } else {
+                                    return RepaintBoundary(
+                                      child: _buildScrollPromptCard(),
+                                    );
+                                  }
+                                },
+                                childCount: exactGridItemCount,
+                                addAutomaticKeepAlives: false,
+                                addRepaintBoundaries: true,
+                              ),
+                            ),
                           ),
-                          delegate: SliverChildBuilderDelegate(
-                            (context, index) {
-                              if (index < displayExact.length) {
-                                return RepaintBoundary(
-                                  child: _buildHatCard(displayExact[index]),
-                                );
-                              } else {
-                                return RepaintBoundary(
-                                  child: _buildScrollPromptCard(),
-                                );
-                              }
-                            },
-                            childCount: exactGridItemCount,
-                            addAutomaticKeepAlives: false,
-                            addRepaintBoundaries: true,
+                        if (displayExact.isNotEmpty &&
+                            displayClosest.isNotEmpty)
+                          SliverToBoxAdapter(
+                            child: _buildClosestMatchesHeader(),
                           ),
-                        ),
-                      ),
-                    if (displayExact.isNotEmpty && displayClosest.isNotEmpty)
-                      SliverToBoxAdapter(
-                        child: _buildClosestMatchesHeader(),
-                      ),
-                    if (displayClosest.isNotEmpty)
-                      SliverPadding(
-                        padding: EdgeInsets.fromLTRB(
-                          12,
-                          displayExact.isNotEmpty ? 12 : 12,
-                          12,
-                          80,
-                        ),
-                        sliver: SliverGrid(
-                          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: _resultsCrossAxisCount(context),
-                            crossAxisSpacing: 10,
-                            mainAxisSpacing: 10,
-                            childAspectRatio: _resultsCardAspectRatio(context),
+                        if (displayClosest.isNotEmpty)
+                          SliverPadding(
+                            padding: EdgeInsets.fromLTRB(
+                              12,
+                              displayExact.isNotEmpty ? 12 : 12,
+                              12,
+                              80,
+                            ),
+                            sliver: SliverGrid(
+                              gridDelegate:
+                                  SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: _resultsCrossAxisCount(context),
+                                crossAxisSpacing: 10,
+                                mainAxisSpacing: 10,
+                                childAspectRatio:
+                                    _resultsCardAspectRatio(context),
+                              ),
+                              delegate: SliverChildBuilderDelegate(
+                                (context, index) {
+                                  return RepaintBoundary(
+                                    child: _buildHatCard(
+                                      displayClosest[index],
+                                      isClosestMatch: true,
+                                    ),
+                                  );
+                                },
+                                childCount: displayClosest.length,
+                                addAutomaticKeepAlives: false,
+                                addRepaintBoundaries: true,
+                              ),
+                            ),
                           ),
-                          delegate: SliverChildBuilderDelegate(
-                            (context, index) {
-                              return RepaintBoundary(
-                                child: _buildHatCard(
-                                  displayClosest[index],
-                                  isClosestMatch: true,
-                                ),
-                              );
-                            },
-                            childCount: displayClosest.length,
-                            addAutomaticKeepAlives: false,
-                            addRepaintBoundaries: true,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
                     // Scroll-down indicator — fades in when more content is below
                     AnimatedPositioned(
                       duration: const Duration(milliseconds: 300),
@@ -1163,7 +1172,8 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
       decoration: BoxDecoration(
         color: _white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _turquoise.withValues(alpha: 0.3), width: 1.0),
+        border:
+            Border.all(color: _turquoise.withValues(alpha: 0.3), width: 1.0),
       ),
       child: Material(
         color: Colors.transparent,
@@ -1281,11 +1291,13 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
 
     if (hasUnderlying && isBrand) {
       message = 'No matches for brand "$_selectedBrand".';
-      hint = 'Other brands carry this style — clear the brand filter to see all.';
+      hint =
+          'Other brands carry this style — clear the brand filter to see all.';
       ctaLabel = 'Clear brand filter';
       onClear = () => setState(() => _selectedBrand = null);
     } else if (hasUnderlying && (isSize || isColor)) {
-      final what = isSize ? 'size $_selectedVariantSize' : 'color $_selectedColor';
+      final what =
+          isSize ? 'size $_selectedVariantSize' : 'color $_selectedColor';
       message = 'No matches in $what.';
       hint = isSize
           ? 'Hats exist for your style — try a nearby size or clear the filter.'
@@ -1393,8 +1405,7 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
 
     String priceStr = '';
     try {
-      final edges =
-          hat['variants']?['edges'] as List<dynamic>? ?? [];
+      final edges = hat['variants']?['edges'] as List<dynamic>? ?? [];
       double? minPrice;
       double? maxPrice;
       for (final edge in edges) {
@@ -1441,8 +1452,7 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
       );
     }
 
-    final cardBorderColor =
-        isClosestMatch ? _borderGrey : _turquoise;
+    final cardBorderColor = isClosestMatch ? _borderGrey : _turquoise;
 
     return Container(
       decoration: BoxDecoration(
@@ -1493,8 +1503,8 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
                                 message: entry.color,
                                 preferBelow: false,
                                 verticalOffset: 12,
-                                margin: const EdgeInsets.symmetric(
-                                    horizontal: 8),
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 8),
                                 textStyle: GoogleFonts.montserrat(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w600,
@@ -1513,8 +1523,7 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
                                         variantGid: entry.variantGid),
                                     behavior: HitTestBehavior.opaque,
                                     child: Container(
-                                      margin:
-                                          const EdgeInsets.only(left: 5),
+                                      margin: const EdgeInsets.only(left: 5),
                                       width: 28,
                                       height: 28,
                                       alignment: Alignment.center,
@@ -1531,8 +1540,8 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
                     ],
                   ),
                 ),
-              ),  // GestureDetector
-            ),    // image Expanded
+              ), // GestureDetector
+            ), // image Expanded
             // Mobile swatch strip — 28 px between image and text so dots
             // never overlap the product photo on small screens.
             if (cardSwatches.isNotEmpty && !AppBreakpoints.isLaptop(context))
@@ -1595,8 +1604,7 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
                       Expanded(
                         child: ClipRect(
                           child: Padding(
-                            padding:
-                                const EdgeInsets.fromLTRB(12, 6, 12, 0),
+                            padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
@@ -1840,9 +1848,8 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
     if (_filterCrownShape != null) parts.add(_filterCrownShape!);
     if (_filterBrimShape != null) parts.add(_filterBrimShape!);
     if (_filterCrownHeights.isNotEmpty) {
-      parts.add(_filterCrownHeights
-          .map((h) => formatMeasurement(h))
-          .join(', '));
+      parts
+          .add(_filterCrownHeights.map((h) => formatMeasurement(h)).join(', '));
     }
     if (_filterBrimWidths.isNotEmpty) {
       parts.add(_filterBrimWidths.join(', '));
@@ -2164,7 +2171,7 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
                           child: Semantics(
                             button: true,
                             label: 'Clear filters',
-                              child: Padding(
+                            child: Padding(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 8,
                                 vertical: 6,
@@ -2435,8 +2442,8 @@ class _CardImageGallery extends StatefulWidget {
 }
 
 class _CardImageGalleryState extends State<_CardImageGallery> {
-  static const _espresso = Color(0xFF2D2926);
-  static const _turquoise = Color(0xFF559C99);
+  static const _espresso = AppColors.espresso;
+  static const _turquoise = AppColors.turquoise;
 
   late final PageController _pageController = PageController();
   int _pageIndex = 0;

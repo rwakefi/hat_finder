@@ -3,6 +3,7 @@ import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../config/moon_ridge_social_links.dart';
+import '../theme/app_colors.dart';
 
 enum HomeSocialLinksLayout {
   bar,
@@ -18,8 +19,8 @@ class HomeSocialLinks extends StatelessWidget {
 
   final HomeSocialLinksLayout layout;
 
-  static const Color _espresso = Color(0xFF2D2926);
-  static const Color _surface = Color(0xFFFAF8F5);
+  static const Color _espresso = AppColors.espresso;
+  static const Color _surface = AppColors.surface;
 
   static const List<({String label, FaIconData icon, String url})> _links = [
     (

@@ -8,6 +8,7 @@ import '../theme/section_title_style.dart';
 import '../theme/wizard_header_spacing.dart';
 import '../widgets/shell_tab_bar_footer.dart';
 import '../widgets/web_content_scope.dart';
+import '../theme/app_colors.dart';
 
 class HeadMeasurementScreen extends StatefulWidget {
   const HeadMeasurementScreen({
@@ -24,11 +25,11 @@ class HeadMeasurementScreen extends StatefulWidget {
 }
 
 class _HeadMeasurementScreenState extends State<HeadMeasurementScreen> {
-  static const Color _espresso = Color(0xFF2D2926);
-  static const Color _surface = Color(0xFFFAF8F5);
-  static const Color _accent = Color(0xFF559C99);
-  static const Color _bannerBg = Color(0xFFF4F1EA);
-  static const Color _border = Color(0xFFE4DED1);
+  static const Color _espresso = AppColors.espresso;
+  static const Color _surface = AppColors.surface;
+  static const Color _accent = AppColors.turquoise;
+  static const Color _bannerBg = AppColors.banner;
+  static const Color _border = AppColors.border;
 
   final TextEditingController _centimetersController = TextEditingController();
   final TextEditingController _inchesController = TextEditingController();
@@ -106,9 +107,8 @@ class _HeadMeasurementScreenState extends State<HeadMeasurementScreen> {
       elevation: 0,
       scrolledUnderElevation: 0,
       foregroundColor: _espresso,
-      toolbarHeight: MoonRidgeLogoSizes.secondaryAppBar +
-          WizardHeaderSpacing.gap +
-          18,
+      toolbarHeight:
+          MoonRidgeLogoSizes.secondaryAppBar + WizardHeaderSpacing.gap + 18,
       centerTitle: true,
       leading: IconButton(
         icon: const Icon(Icons.arrow_back),
