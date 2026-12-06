@@ -8,6 +8,7 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import '../widgets/shell_tab_bar_footer.dart';
+import '../theme/app_colors.dart';
 
 /// In-app storefront browser on iOS/Android; opens a new browser tab on web.
 class ShopWebViewScreen extends StatelessWidget {
@@ -244,7 +245,7 @@ class _MobileShopWebViewScreenState extends State<_MobileShopWebViewScreen> {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Color(0xFF2D2926)),
+          icon: const Icon(Icons.arrow_back_ios, color: AppColors.espresso),
           onPressed: widget.onBack ?? () => Navigator.of(context).pop(),
         ),
         title: Text(
@@ -252,14 +253,14 @@ class _MobileShopWebViewScreenState extends State<_MobileShopWebViewScreen> {
           style: GoogleFonts.montserrat(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: const Color(0xFF2D2926),
+            color: AppColors.espresso,
             letterSpacing: 1.5,
           ),
         ),
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh, color: Color(0xFF559C99)),
+            icon: const Icon(Icons.refresh, color: AppColors.turquoise),
             onPressed: () => _controller.reload(),
           ),
         ],
@@ -272,7 +273,7 @@ class _MobileShopWebViewScreenState extends State<_MobileShopWebViewScreen> {
           if (_isLoading)
             const Center(
               child: CircularProgressIndicator(
-                color: Color(0xFF559C99),
+                color: AppColors.turquoise,
               ),
             ),
         ],
@@ -331,7 +332,7 @@ class _WebStorefrontLauncherState extends State<_WebStorefrontLauncher> {
         backgroundColor: Colors.white,
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios, color: Color(0xFF2D2926)),
+          icon: const Icon(Icons.arrow_back_ios, color: AppColors.espresso),
           onPressed: widget.onBack ?? () => Navigator.of(context).pop(),
         ),
         title: Text(
@@ -339,7 +340,7 @@ class _WebStorefrontLauncherState extends State<_WebStorefrontLauncher> {
           style: GoogleFonts.montserrat(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: const Color(0xFF2D2926),
+            color: AppColors.espresso,
             letterSpacing: 1.5,
           ),
         ),
@@ -351,7 +352,8 @@ class _WebStorefrontLauncherState extends State<_WebStorefrontLauncher> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.open_in_new, size: 48, color: Color(0xFF559C99)),
+              const Icon(Icons.open_in_new,
+                  size: 48, color: AppColors.turquoise),
               const SizedBox(height: 20),
               Text(
                 'Opening in your browser…',
@@ -359,7 +361,7 @@ class _WebStorefrontLauncherState extends State<_WebStorefrontLauncher> {
                 style: GoogleFonts.playfairDisplay(
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF2D2926),
+                  color: AppColors.espresso,
                 ),
               ),
               const SizedBox(height: 12),
@@ -369,14 +371,14 @@ class _WebStorefrontLauncherState extends State<_WebStorefrontLauncher> {
                 style: GoogleFonts.montserrat(
                   fontSize: 14,
                   height: 1.5,
-                  color: const Color(0xFF2D2926).withValues(alpha: 0.65),
+                  color: AppColors.espresso.withValues(alpha: 0.65),
                 ),
               ),
               const SizedBox(height: 28),
               FilledButton(
                 onPressed: _open,
                 style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF559C99),
+                  backgroundColor: AppColors.turquoise,
                   foregroundColor: Colors.white,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 28, vertical: 14),

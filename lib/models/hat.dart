@@ -149,8 +149,7 @@ const List<HatShapeInfo> crownShapes = [
         'context': 'Yellowstone — Walker crown',
       },
     ],
-    physicalDescription:
-        'Walker — Two small side dents, no center crease.\n\n'
+    physicalDescription: 'Walker — Two small side dents, no center crease.\n\n'
         'West Texas Punch — Two deep sweeping side dents.',
   ),
   HatShapeInfo(

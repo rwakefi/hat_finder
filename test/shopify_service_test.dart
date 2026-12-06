@@ -3,6 +3,7 @@ import 'package:hat_finder/models/hat.dart';
 import 'package:hat_finder/services/shopify_service.dart';
 
 void main() {
+  pagingTests();
   setUp(ShopifyService.clearCache);
 
   test('parseMetafieldValue decodes JSON list values', () {
@@ -40,7 +41,8 @@ void main() {
     );
   });
 
-  test('isEligibleForPickerExample excludes Bigalli and metafield opt-outs', () {
+  test('isEligibleForPickerExample excludes Bigalli and metafield opt-outs',
+      () {
     expect(
       ShopifyService.isEligibleForPickerExample({
         'vendor': 'Bigalli Hats USA',
@@ -72,7 +74,9 @@ void main() {
       isTrue,
     );
     expect(
-      ShopifyService.isBestSellerProduct({'tags': ['Western']}),
+      ShopifyService.isBestSellerProduct({
+        'tags': ['Western']
+      }),
       isFalse,
     );
   });
@@ -136,7 +140,9 @@ void main() {
         'featuredImage': {'url': 'https://example.com/bigalli.png'},
         'variants': {
           'edges': [
-            {'node': {'title': '7', 'availableForSale': true}},
+            {
+              'node': {'title': '7', 'availableForSale': true}
+            },
           ],
         },
       },
@@ -148,7 +154,9 @@ void main() {
         'featuredImage': {'url': 'https://example.com/straw-brick.png'},
         'variants': {
           'edges': [
-            {'node': {'title': '7 1/8', 'availableForSale': true}},
+            {
+              'node': {'title': '7 1/8', 'availableForSale': true}
+            },
           ],
         },
       },
@@ -164,7 +172,8 @@ void main() {
     expect(picked?['url'], 'https://example.com/straw-brick.png');
   });
 
-  test('pickShapeExamplePhoto falls back to another material for same crown shape',
+  test(
+      'pickShapeExamplePhoto falls back to another material for same crown shape',
       () {
     final products = [
       {
@@ -174,7 +183,9 @@ void main() {
         'featuredImage': {'url': 'https://example.com/straw-brick.png'},
         'variants': {
           'edges': [
-            {'node': {'title': '7', 'availableForSale': true}},
+            {
+              'node': {'title': '7', 'availableForSale': true}
+            },
           ],
         },
       },
@@ -185,7 +196,9 @@ void main() {
         'featuredImage': {'url': 'https://example.com/cattleman.png'},
         'variants': {
           'edges': [
-            {'node': {'title': '7 1/8', 'availableForSale': true}},
+            {
+              'node': {'title': '7 1/8', 'availableForSale': true}
+            },
           ],
         },
       },
@@ -202,7 +215,8 @@ void main() {
     expect(picked?['title'], 'Straw Brick Hat');
   });
 
-  test('pickShapeExamplePhoto falls back to another material for same brim shape',
+  test(
+      'pickShapeExamplePhoto falls back to another material for same brim shape',
       () {
     final products = [
       {
@@ -212,7 +226,9 @@ void main() {
         'featuredImage': {'url': 'https://example.com/straw-brim.png'},
         'variants': {
           'edges': [
-            {'node': {'title': '7', 'availableForSale': true}},
+            {
+              'node': {'title': '7', 'availableForSale': true}
+            },
           ],
         },
       },
@@ -223,7 +239,9 @@ void main() {
         'featuredImage': {'url': 'https://example.com/j-brim.png'},
         'variants': {
           'edges': [
-            {'node': {'title': '7 1/8', 'availableForSale': true}},
+            {
+              'node': {'title': '7 1/8', 'availableForSale': true}
+            },
           ],
         },
       },
@@ -248,7 +266,9 @@ void main() {
         'featuredImage': {'url': 'https://example.com/cattleman.png'},
         'variants': {
           'edges': [
-            {'node': {'title': '7', 'availableForSale': true}},
+            {
+              'node': {'title': '7', 'availableForSale': true}
+            },
           ],
         },
       },
@@ -263,7 +283,8 @@ void main() {
     expect(picked, isNull);
   });
 
-  test('closestMatchProducts returns nearest felt hats when exact combo is empty',
+  test(
+      'closestMatchProducts returns nearest felt hats when exact combo is empty',
       () {
     final products = [
       {
@@ -275,7 +296,9 @@ void main() {
         'brimShape': {'value': '["Medium Curved"]'},
         'variants': {
           'edges': [
-            {'node': {'title': '7', 'availableForSale': true}},
+            {
+              'node': {'title': '7', 'availableForSale': true}
+            },
           ],
         },
       },
@@ -288,7 +311,9 @@ void main() {
         'brimShape': {'value': '["Medium Curved"]'},
         'variants': {
           'edges': [
-            {'node': {'title': '7 1/8', 'availableForSale': true}},
+            {
+              'node': {'title': '7 1/8', 'availableForSale': true}
+            },
           ],
         },
       },
@@ -302,7 +327,9 @@ void main() {
         'brimShape': {'value': '["Medium Curved"]'},
         'variants': {
           'edges': [
-            {'node': {'title': '7 1/4', 'availableForSale': true}},
+            {
+              'node': {'title': '7 1/4', 'availableForSale': true}
+            },
           ],
         },
       },
@@ -314,7 +341,9 @@ void main() {
         'crownShape': {'value': '["Rounded Brick"]'},
         'variants': {
           'edges': [
-            {'node': {'title': '7', 'availableForSale': true}},
+            {
+              'node': {'title': '7', 'availableForSale': true}
+            },
           ],
         },
       },
@@ -339,7 +368,8 @@ void main() {
     expect(closest.length, 3);
     expect(
       closest.every((p) {
-        final type = ShopifyService.parseMetafieldValue(p['feltStrawOrBallcap']);
+        final type =
+            ShopifyService.parseMetafieldValue(p['feltStrawOrBallcap']);
         return type.toLowerCase().contains('felt');
       }),
       isTrue,
@@ -355,7 +385,9 @@ void main() {
         'feltStrawOrBallcap': {'value': '["Felt"]'},
         'variants': {
           'edges': [
-            {'node': {'title': '7', 'availableForSale': true}},
+            {
+              'node': {'title': '7', 'availableForSale': true}
+            },
           ],
         },
       },
@@ -365,7 +397,9 @@ void main() {
         'feltStrawOrBallcap': {'value': '["Felt"]'},
         'variants': {
           'edges': [
-            {'node': {'title': '7 1/8', 'availableForSale': true}},
+            {
+              'node': {'title': '7 1/8', 'availableForSale': true}
+            },
           ],
         },
       },
@@ -375,7 +409,9 @@ void main() {
         'feltStrawOrBallcap': {'value': '["Felt"]'},
         'variants': {
           'edges': [
-            {'node': {'title': '7 1/4', 'availableForSale': true}},
+            {
+              'node': {'title': '7 1/4', 'availableForSale': true}
+            },
           ],
         },
       },
@@ -445,7 +481,8 @@ void main() {
     expect(caps, hasLength(1));
   });
 
-  test('filterProducts correctly classifies styles for Felt and Straw hats', () {
+  test('filterProducts correctly classifies styles for Felt and Straw hats',
+      () {
     final products = [
       {
         'id': '1',
@@ -473,7 +510,8 @@ void main() {
       },
     ];
 
-    final western = ShopifyService.filterProducts(products, westernStyle: 'Western');
+    final western =
+        ShopifyService.filterProducts(products, westernStyle: 'Western');
     expect(western, hasLength(1));
     expect(western.first['id'], '1');
 
@@ -481,7 +519,8 @@ void main() {
     expect(city, hasLength(1));
     expect(city.first['id'], '2');
 
-    final outdoor = ShopifyService.filterProducts(products, westernStyle: 'Outdoor');
+    final outdoor =
+        ShopifyService.filterProducts(products, westernStyle: 'Outdoor');
     expect(outdoor, hasLength(1));
     expect(outdoor.first['id'], '3');
   });
@@ -571,7 +610,9 @@ void main() {
     expect(results.first['id'], 'hat');
   });
 
-  test('filterProducts matches crown height and brim width in fractional inches', () {
+  test(
+      'filterProducts matches crown height and brim width in fractional inches',
+      () {
     final products = [
       {
         'feltStrawOrBallcap': {'value': '["Felt"]'},
@@ -606,7 +647,8 @@ void main() {
     );
   });
 
-  test('filterProducts needs metafields for crown and brim wizard filtering', () {
+  test('filterProducts needs metafields for crown and brim wizard filtering',
+      () {
     final withMeta = {
       'feltStrawOrBallcap': {'value': '["Felt"]'},
       'crownShape': {'value': '["Cattleman\'s"]'},
@@ -675,7 +717,8 @@ void main() {
     final product = products.first as Map<String, dynamic>;
     expect(product['featuredImage']?['url'], 'https://cdn.shopify.com/cap.png');
     expect(product['image']?['url'], 'https://cdn.shopify.com/cap.png');
-    expect(product['onlineStoreUrl'], 'https://example.com/products/stetson-cap');
+    expect(
+        product['onlineStoreUrl'], 'https://example.com/products/stetson-cap');
     expect(
       ShopifyService.parseMetafieldValue(product['feltStrawOrBallcap']),
       'Ballcap',
@@ -764,5 +807,154 @@ void main() {
     ShopifyService.clearCache();
     // Cache layer is exercised indirectly; ensure clearCache resets state.
     expect(ShopifyService.clearCache, returnsNormally);
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Catalog paging
+// ---------------------------------------------------------------------------
+
+Map<String, dynamic> _rawHat(String id, {bool moreVariants = false}) => {
+      'id': id,
+      'title': 'Hat $id',
+      'images': {'edges': []},
+      'variants': {
+        'pageInfo': {
+          'hasNextPage': moreVariants,
+          'endCursor': moreVariants ? 'v1' : null,
+        },
+        'edges': [
+          {
+            'node': {
+              'id': '$id-v0',
+              'selectedOptions': [
+                {'name': 'Size', 'value': '7'}
+              ],
+              'availableForSale': true,
+            }
+          }
+        ],
+      },
+      'metafields': [
+        {'key': 'felt_straw_or_ballcap', 'value': 'Felt'},
+      ],
+    };
+
+Map<String, dynamic> _page(List<Map<String, dynamic>> nodes, String? next) => {
+      'data': {
+        'products': {
+          'pageInfo': {'hasNextPage': next != null, 'endCursor': next},
+          'edges': [
+            for (final n in nodes) {'node': n}
+          ],
+        }
+      }
+    };
+
+void pagingTests() {
+  group('catalog paging', () {
+    setUp(ShopifyService.clearCache);
+    tearDown(() => ShopifyService.storefrontTransportOverride = null);
+
+    test('follows product cursors past the first page', () async {
+      final cursors = <String?>[];
+      ShopifyService.storefrontTransportOverride = (query, variables) async {
+        cursors.add(variables['after'] as String?);
+        return switch (variables['after']) {
+          null => _page([_rawHat('a'), _rawHat('b')], 'c1'),
+          'c1' => _page([_rawHat('c')], 'c2'),
+          _ => _page([_rawHat('d')], null),
+        };
+      };
+
+      final products = await ShopifyService.fetchFullProducts(
+        forceRefresh: true,
+      );
+
+      expect(cursors, [null, 'c1', 'c2']);
+      expect(products.map((p) => p['id']), ['a', 'b', 'c', 'd']);
+    });
+
+    test('loads variants beyond the first variant page', () async {
+      ShopifyService.storefrontTransportOverride = (query, variables) async {
+        if (query.contains('HatFinderMoreVariants')) {
+          expect(variables['id'], 'a');
+          expect(variables['after'], 'v1');
+          return {
+            'data': {
+              'node': {
+                'variants': {
+                  'pageInfo': {'hasNextPage': false, 'endCursor': null},
+                  'edges': [
+                    {
+                      'node': {'id': 'a-v1', 'selectedOptions': []}
+                    }
+                  ],
+                }
+              }
+            }
+          };
+        }
+        return _page([_rawHat('a', moreVariants: true)], null);
+      };
+
+      final products = await ShopifyService.fetchFullProducts(
+        forceRefresh: true,
+      );
+      final variants = products.single['variants']['edges'] as List<dynamic>;
+      expect(variants.map((e) => e['node']['id']), ['a-v0', 'a-v1']);
+    });
+
+    test('halves the page size when Shopify rejects a page', () async {
+      final sizes = <int>[];
+      ShopifyService.storefrontTransportOverride = (query, variables) async {
+        final first = variables['first'] as int;
+        sizes.add(first);
+        if (first > 100) {
+          throw const StorefrontQueryException('query too large');
+        }
+        return _page([_rawHat('a')], null);
+      };
+
+      final products = await ShopifyService.fetchFullProducts(
+        forceRefresh: true,
+      );
+      expect(sizes, [250, 125, 62]);
+      expect(products, hasLength(1));
+    });
+
+    test('saved catalog round-trips and rejects other schema versions', () {
+      final savedAt = DateTime(2026, 12, 6, 10);
+      final raw = ShopifyService.encodeCatalogForDisk(
+        [_rawHat('a'), _rawHat('b')],
+        savedAt,
+      );
+      final decoded = ShopifyService.decodeSavedCatalogForTest(raw)!;
+      expect(decoded['savedAt'], savedAt.toIso8601String());
+      expect((decoded['products'] as List).map((p) => p['id']), ['a', 'b']);
+      expect(
+        (decoded['products'] as List).first['feltStrawOrBallcap'],
+        {'value': 'Felt'},
+      );
+      expect(
+        ShopifyService.decodeSavedCatalogForTest(
+          raw.replaceFirst('"schema":1', '"schema":99'),
+        ),
+        isNull,
+      );
+    });
+
+    test('serves the loaded catalog again without another download', () async {
+      var calls = 0;
+      ShopifyService.storefrontTransportOverride = (query, variables) async {
+        calls++;
+        return _page([_rawHat('a')], null);
+      };
+
+      await ShopifyService.fetchFullProducts(forceRefresh: true);
+      await ShopifyService.fetchFullProducts();
+      expect(ShopifyService.peekFullProducts(), hasLength(1));
+      expect(calls, 1);
+    });
   });
 }

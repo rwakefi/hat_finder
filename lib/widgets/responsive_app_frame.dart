@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../config/app_breakpoints.dart';
 import '../utils/embed_mode.dart';
 import 'website_chrome.dart';
+import '../theme/app_colors.dart';
 
 /// Centers the app on wide viewports and adds website chrome on web.
 class ResponsiveAppFrame extends StatelessWidget {
@@ -14,7 +15,7 @@ class ResponsiveAppFrame extends StatelessWidget {
 
   final Widget child;
 
-  static const _surface = Color(0xFFFAF8F5);
+  static const _surface = AppColors.surface;
 
   @override
   Widget build(BuildContext context) {

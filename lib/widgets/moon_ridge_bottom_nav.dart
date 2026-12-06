@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../config/app_breakpoints.dart';
+import '../theme/app_colors.dart';
 
 /// Primary app navigation — bottom bar on mobile, top bar on desktop web.
 class MoonRidgeBottomNav extends StatefulWidget {
@@ -26,15 +27,15 @@ enum AppNavLayout { bottom, top }
 class _MoonRidgeBottomNavState extends State<MoonRidgeBottomNav> {
   late int _visualSelectedIndex = widget.selectedIndex;
 
-  static const _barColor = Color(0xFF1C1917);
-  static const _active = Color(0xFFD4A843);
+  static const _barColor = AppColors.ink;
+  static const _active = AppColors.gold;
   static const _inactive = Color(0xFF9E9890);
 
   static const _labelSlotHeight = 36.0;
   static const _labelFontSize = 13.0;
 
-  static const _surface = Color(0xFFFAF8F5);
-  static const _border = Color(0xFFE8E5E1);
+  static const _surface = AppColors.surface;
+  static const _border = AppColors.borderCool;
 
   static const _tabs = <_NavTab>[
     _NavTab.label('Home', icon: Icons.home_rounded),

@@ -12,6 +12,7 @@ import '../config/app_config.dart';
 import '../screens/shape_guide_screen.dart';
 import '../services/shopify_service.dart';
 import '../theme/moon_ridge_logo_sizes.dart';
+import '../theme/app_colors.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({
@@ -318,8 +319,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           Center(
             child: Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               child: buildFooterLogo(),
             ),
           ),
@@ -606,7 +606,7 @@ void _showVideoModal(BuildContext context) {
     builder: (_) => Container(
       height: MediaQuery.sizeOf(context).height * 0.55,
       decoration: const BoxDecoration(
-        color: Color(0xFF1C1917),
+        color: AppColors.ink,
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       child: Column(
@@ -648,10 +648,10 @@ void _showVideoModal(BuildContext context) {
 }
 
 abstract final class _HomePalette {
-  static const espresso = Color(0xFF2D2926);
-  static const surface = Color(0xFFFAF8F5);
-  static const beige = Color(0xFFE8E4DA);
-  static const turquoise = Color(0xFF559C99);
+  static const espresso = AppColors.espresso;
+  static const surface = AppColors.surface;
+  static const beige = AppColors.beige;
+  static const turquoise = AppColors.turquoise;
 }
 
 class _HomePhoto {
@@ -695,12 +695,10 @@ class _HomeHeadline extends StatelessWidget {
     final subColor = light
         ? Colors.white.withValues(alpha: 0.82)
         : _HomePalette.espresso.withValues(alpha: 0.62);
-    final titleSize = heroTop
-        ? (enlarged ? 32.0 : (compact ? 24.0 : 28.0))
-        : 22.0;
-    final subSize = heroTop
-        ? (enlarged ? 16.0 : (compact ? 13.0 : 15.0))
-        : 14.0;
+    final titleSize =
+        heroTop ? (enlarged ? 32.0 : (compact ? 24.0 : 28.0)) : 22.0;
+    final subSize =
+        heroTop ? (enlarged ? 16.0 : (compact ? 13.0 : 15.0)) : 14.0;
 
     return Column(
       children: [
@@ -826,60 +824,61 @@ class _RotatingPhotosState extends State<_RotatingPhotos> {
       onHorizontalDragEnd: _onHorizontalDragEnd,
       onHorizontalDragCancel: () => _dragAccumX = 0,
       child: Stack(
-      fit: StackFit.expand,
-      children: [
-        AnimatedSwitcher(
-          duration: const Duration(milliseconds: 1400),
-          switchInCurve: Curves.easeInOut,
-          switchOutCurve: Curves.easeInOut,
-          layoutBuilder: (currentChild, previousChildren) {
-            return Stack(
-              fit: StackFit.expand,
-              children: [
-                ...previousChildren,
-                if (currentChild != null) currentChild,
-              ],
-            );
-          },
-          transitionBuilder: (child, animation) {
-            return FadeTransition(opacity: animation, child: child);
-          },
-          child: Semantics(
-            image: true,
-            label: 'Hat lifestyle photo ${_index + 1} of ${widget.photos.length}',
-            child: LayoutBuilder(
-              key: ValueKey(_index),
-              builder: (context, constraints) {
-                return _photoImage(photo, constraints);
-              },
+        fit: StackFit.expand,
+        children: [
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 1400),
+            switchInCurve: Curves.easeInOut,
+            switchOutCurve: Curves.easeInOut,
+            layoutBuilder: (currentChild, previousChildren) {
+              return Stack(
+                fit: StackFit.expand,
+                children: [
+                  ...previousChildren,
+                  if (currentChild != null) currentChild,
+                ],
+              );
+            },
+            transitionBuilder: (child, animation) {
+              return FadeTransition(opacity: animation, child: child);
+            },
+            child: Semantics(
+              image: true,
+              label:
+                  'Hat lifestyle photo ${_index + 1} of ${widget.photos.length}',
+              child: LayoutBuilder(
+                key: ValueKey(_index),
+                builder: (context, constraints) {
+                  return _photoImage(photo, constraints);
+                },
+              ),
             ),
           ),
-        ),
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 20,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: List.generate(widget.photos.length, (i) {
-              final active = i == _index;
-              return AnimatedContainer(
-                duration: const Duration(milliseconds: 400),
-                curve: Curves.easeOut,
-                margin: const EdgeInsets.symmetric(horizontal: 3),
-                width: active ? 18 : 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: active
-                      ? _HomePalette.turquoise
-                      : Colors.white.withValues(alpha: 0.45),
-                  borderRadius: BorderRadius.circular(3),
-                ),
-              );
-            }),
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 20,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: List.generate(widget.photos.length, (i) {
+                final active = i == _index;
+                return AnimatedContainer(
+                  duration: const Duration(milliseconds: 400),
+                  curve: Curves.easeOut,
+                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                  width: active ? 18 : 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: active
+                        ? _HomePalette.turquoise
+                        : Colors.white.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                );
+              }),
+            ),
           ),
-        ),
-      ],
+        ],
       ), // Stack
     ); // GestureDetector
   }
@@ -1168,7 +1167,8 @@ class _FeaturedHomeAction extends StatelessWidget {
                           style: GoogleFonts.montserrat(
                             fontSize: spacious ? 12 : 12,
                             fontWeight: FontWeight.w500,
-                            color: _HomePalette.espresso.withValues(alpha: 0.62),
+                            color:
+                                _HomePalette.espresso.withValues(alpha: 0.62),
                             height: 1.35,
                           ),
                         ),
@@ -1572,7 +1572,8 @@ class _SmallBubble extends StatelessWidget {
                           style: GoogleFonts.montserrat(
                             fontSize: 9,
                             fontWeight: FontWeight.w700,
-                            color: _HomePalette.espresso.withValues(alpha: 0.30),
+                            color:
+                                _HomePalette.espresso.withValues(alpha: 0.30),
                             letterSpacing: 0.6,
                           ),
                         ),
@@ -1594,7 +1595,6 @@ class _SmallBubble extends StatelessWidget {
 /// to wrap across two lines without crowding.
 class _PairPillButton extends StatelessWidget {
   const _PairPillButton({
-    super.key,
     required this.icon,
     required this.label,
     required this.onTap,

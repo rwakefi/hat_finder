@@ -8,6 +8,7 @@ import '../theme/moon_ridge_logo_sizes.dart';
 import '../theme/section_title_style.dart';
 import '../theme/wizard_header_spacing.dart';
 import '../widgets/web_content_scope.dart';
+import '../theme/app_colors.dart';
 
 /// A visual glossary of hat shapes (brim or crown) carried in the catalog.
 ///
@@ -72,10 +73,10 @@ class ShapeGuideScreen extends StatefulWidget {
 }
 
 class _ShapeGuideScreenState extends State<ShapeGuideScreen> {
-  static const Color _espresso = Color(0xFF2D2926);
-  static const Color _surface = Color(0xFFFAF8F5);
-  static const Color _accent = Color(0xFF559C99);
-  static const Color _border = Color(0xFFE4DED1);
+  static const Color _espresso = AppColors.espresso;
+  static const Color _surface = AppColors.surface;
+  static const Color _accent = AppColors.turquoise;
+  static const Color _border = AppColors.border;
 
   late List<HatShapeInfo> _shapes;
   Map<String, String> _exampleImages = {};
@@ -368,9 +369,8 @@ class _ShapeGuideScreenState extends State<ShapeGuideScreen> {
       bottomNavigationBar: _exampleImages.isEmpty
           ? const LinearProgressIndicator(
               minHeight: 3,
-              backgroundColor: Color(0xFFE4DED1),
-              valueColor:
-                  AlwaysStoppedAnimation<Color>(Color(0xFF559C99)),
+              backgroundColor: AppColors.border,
+              valueColor: AlwaysStoppedAnimation<Color>(AppColors.turquoise),
             )
           : null,
       body: WebContentScope(
@@ -420,7 +420,7 @@ class _ShapeGuideScreenState extends State<ShapeGuideScreen> {
                   margin: const EdgeInsets.only(top: 8),
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF4F1EA),
+                    color: AppColors.banner,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: _border),
                   ),
@@ -643,9 +643,9 @@ class _VariationCard extends StatelessWidget {
 
   final _GuideVariation variation;
 
-  static const Color _espresso = Color(0xFF2D2926);
-  static const Color _accent = Color(0xFF559C99);
-  static const Color _border = Color(0xFFE4DED1);
+  static const Color _espresso = AppColors.espresso;
+  static const Color _accent = AppColors.turquoise;
+  static const Color _border = AppColors.border;
 
   @override
   Widget build(BuildContext context) {
@@ -742,9 +742,9 @@ class _ShapeCard extends StatelessWidget {
   final String monogram;
   final String? imageUrl;
 
-  static const Color _espresso = Color(0xFF2D2926);
-  static const Color _accent = Color(0xFF559C99);
-  static const Color _border = Color(0xFFE4DED1);
+  static const Color _espresso = AppColors.espresso;
+  static const Color _accent = AppColors.turquoise;
+  static const Color _border = AppColors.border;
 
   @override
   Widget build(BuildContext context) {

@@ -9,6 +9,7 @@ import 'hat_input_screen.dart';
 import 'head_shape_screen.dart';
 import 'home_screen.dart';
 import 'shop_webview_screen.dart';
+import '../theme/app_colors.dart';
 
 /// Root shell with persistent bottom navigation (Hero Top home + tab sections).
 class AppShell extends StatefulWidget {
@@ -139,7 +140,7 @@ class _AppShellState extends State<AppShell> {
           ? _darkSurfaceOverlayStyle
           : _lightSurfaceOverlayStyle,
       child: Scaffold(
-        backgroundColor: const Color(0xFFFAF8F5),
+        backgroundColor: AppColors.surface,
         body: Column(
           children: [
             if (useTopNav) nav,
@@ -158,10 +159,10 @@ class _DeferredTabLoadingView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const ColoredBox(
-      color: Color(0xFFFAF8F5),
+      color: AppColors.surface,
       child: Center(
         child: CircularProgressIndicator(
-          color: Color(0xFF559C99),
+          color: AppColors.turquoise,
         ),
       ),
     );

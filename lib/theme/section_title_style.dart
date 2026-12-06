@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'app_colors.dart';
 
 /// Large Playfair step headings (e.g. "Select a Hat Type:").
 abstract final class SectionTitleStyle {
-  static const Color espresso = Color(0xFF2D2926);
+  static const Color espresso = AppColors.espresso;
   static const double wizard = 23;
   static const double wizardCompactWeb = 20;
   static const double guide = 25;

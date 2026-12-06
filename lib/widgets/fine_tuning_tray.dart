@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../models/hat.dart';
 import '../theme/section_title_style.dart';
+import '../theme/app_colors.dart';
 
-const _sheetEspresso = Color(0xFF2D2926);
-const _sheetTurquoise = Color(0xFF559C99);
-const _sheetBorder = Color(0xFFE8E5E1);
+const _sheetEspresso = AppColors.espresso;
+const _sheetTurquoise = AppColors.turquoise;
+const _sheetBorder = AppColors.borderCool;
 
 TextStyle _filterSheetTitleStyle() => SectionTitleStyle.playfairBold(
       fontSize: SectionTitleStyle.wizard,
@@ -215,10 +216,10 @@ class FineTuningTray extends StatefulWidget {
 }
 
 class _FineTuningTrayState extends State<FineTuningTray> {
-  static const Color _espresso = Color(0xFF2D2926);
-  static const Color _turquoise = Color(0xFF559C99);
+  static const Color _espresso = AppColors.espresso;
+  static const Color _turquoise = AppColors.turquoise;
   static const Color _surface = Color(0xFFF8F7F5);
-  static const Color _border = Color(0xFFE8E5E1);
+  static const Color _border = AppColors.borderCool;
   static const double _panelMaxHeight = 175;
 
   final ScrollController _scrollController = ScrollController();

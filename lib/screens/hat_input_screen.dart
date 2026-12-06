@@ -14,6 +14,7 @@ import 'dart:async';
 import 'dart:math' show pi, min;
 import '../services/shopify_service.dart';
 import '../widgets/shell_tab_bar_footer.dart';
+import '../theme/app_colors.dart';
 
 class HatInputScreen extends StatefulWidget {
   const HatInputScreen({
@@ -634,8 +635,8 @@ class _HatInputScreenState extends State<HatInputScreen> {
       final featuredImage = product['featuredImage'];
       if (featuredImage == null || featuredImage['url'] == null) continue;
 
-      final prodMaterial =
-          _metaValue(product['felt_straw_or_ballcap'] ?? product['feltStrawOrBallcap']);
+      final prodMaterial = _metaValue(
+          product['felt_straw_or_ballcap'] ?? product['feltStrawOrBallcap']);
 
       // Respect the active hat type and style when ranking shape inventory.
       if (materialTarget != null && materialTarget != 'any type') {
@@ -1327,13 +1328,11 @@ class _HatInputScreenState extends State<HatInputScreen> {
               height: active ? 6 : 7,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(active ? 3 : 4),
-                color: active
-                    ? const Color(0xFF2D2926)
-                    : const Color(0xFFBBBBBB),
+                color: active ? AppColors.espresso : const Color(0xFFBBBBBB),
                 border: active
                     ? null
                     : Border.all(
-                        color: const Color(0xFF2D2926).withValues(alpha: 0.18),
+                        color: AppColors.espresso.withValues(alpha: 0.18),
                         width: 0.5,
                       ),
               ),
@@ -1377,7 +1376,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
                 style: GoogleFonts.montserrat(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: const Color(0xFF2D2926).withValues(alpha: 0.65),
+                  color: AppColors.espresso.withValues(alpha: 0.65),
                   letterSpacing: 0.3,
                 ),
               ),
@@ -1429,7 +1428,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
             style: GoogleFonts.montserrat(
               fontSize: compactWeb ? 15 : 17,
               fontWeight: FontWeight.w800,
-              color: const Color(0xFF2D2926),
+              color: AppColors.espresso,
               letterSpacing: compactWeb ? 1.0 : 1.2,
               height: 1.15,
             ),
@@ -1438,7 +1437,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
           Container(
             width: 40,
             height: 2,
-            color: const Color(0xFF559C99),
+            color: AppColors.turquoise,
           ),
         ],
       ),
@@ -1460,66 +1459,66 @@ class _HatInputScreenState extends State<HatInputScreen> {
           ? '$title — $description'
           : title,
       child: GestureDetector(
-      onTap: onSelect,
-      child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(
-            color: isSelected
-                ? const Color(0xFF559C99)
-                : const Color(0xFF559C99).withValues(alpha: 0.35),
-            width: isSelected ? 2.5 : 1.0,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: isSelected ? 0.06 : 0.03),
-              blurRadius: 16,
-              spreadRadius: 1,
-              offset: const Offset(0, 4),
+        onTap: onSelect,
+        child: Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected
+                  ? AppColors.turquoise
+                  : AppColors.turquoise.withValues(alpha: 0.35),
+              width: isSelected ? 2.5 : 1.0,
             ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(child: image),
-              _buildWizardCardTitleSection(
-                title,
-                padding: EdgeInsets.fromLTRB(
-                  14,
-                  10,
-                  14,
-                  description == null || description.isEmpty ? 12 : 4,
-                ),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: isSelected ? 0.06 : 0.03),
+                blurRadius: 16,
+                spreadRadius: 1,
+                offset: const Offset(0, 4),
               ),
-              if (description != null && description.isNotEmpty)
-                Padding(
-                  padding: EdgeInsets.fromLTRB(
-                    14,
-                    0,
-                    14,
-                    compactWeb ? 10 : 12,
-                  ),
-                  child: Text(
-                    description,
-                    textAlign: TextAlign.center,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: compactWeb ? 10 : 11,
-                      color: const Color(0xFF4A4541),
-                      height: 1.25,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ),
             ],
           ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: image),
+                _buildWizardCardTitleSection(
+                  title,
+                  padding: EdgeInsets.fromLTRB(
+                    14,
+                    10,
+                    14,
+                    description == null || description.isEmpty ? 12 : 4,
+                  ),
+                ),
+                if (description != null && description.isNotEmpty)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      14,
+                      0,
+                      14,
+                      compactWeb ? 10 : 12,
+                    ),
+                    child: Text(
+                      description,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: compactWeb ? 10 : 11,
+                        color: const Color(0xFF4A4541),
+                        height: 1.25,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
-      ),
       ), // Semantics
     );
   }
@@ -1682,13 +1681,13 @@ class _HatInputScreenState extends State<HatInputScreen> {
           if (foundUrl == null) {
             for (final product in filtered) {
               final url = product['featuredImage']?['url'] as String?;
-              final isCity = _metaValue(product['city']).toLowerCase() == 'true';
-              final isOutdoors = _metaValue(product['outdoors']).toLowerCase() == 'true';
+              final isCity =
+                  _metaValue(product['city']).toLowerCase() == 'true';
+              final isOutdoors =
+                  _metaValue(product['outdoors']).toLowerCase() == 'true';
               final isWestern = !isCity && !isOutdoors;
 
-              if (isWestern &&
-                  url != null &&
-                  !usedUrls.contains(url)) {
+              if (isWestern && url != null && !usedUrls.contains(url)) {
                 foundUrl = url;
                 break;
               }
@@ -1708,12 +1707,15 @@ class _HatInputScreenState extends State<HatInputScreen> {
           // 1. Try strict (purely Outdoor/Sportsman)
           for (final product in filtered) {
             final url = product['featuredImage']?['url'] as String?;
-            final isOutdoors = _metaValue(product['outdoors']).toLowerCase() == 'true';
+            final isOutdoors =
+                _metaValue(product['outdoors']).toLowerCase() == 'true';
             final isCity = _metaValue(product['city']).toLowerCase() == 'true';
             final profile = _metaValue(product['stetsonProfile']);
             final isWestern = westernProfiles.contains(profile);
 
-            if (isOutdoors && !isCity && !isWestern &&
+            if (isOutdoors &&
+                !isCity &&
+                !isWestern &&
                 url != null &&
                 !usedUrls.contains(url)) {
               foundUrl = url;
@@ -1724,11 +1726,10 @@ class _HatInputScreenState extends State<HatInputScreen> {
           if (foundUrl == null) {
             for (final product in filtered) {
               final url = product['featuredImage']?['url'] as String?;
-              final isOutdoors = _metaValue(product['outdoors']).toLowerCase() == 'true';
+              final isOutdoors =
+                  _metaValue(product['outdoors']).toLowerCase() == 'true';
 
-              if (isOutdoors &&
-                  url != null &&
-                  !usedUrls.contains(url)) {
+              if (isOutdoors && url != null && !usedUrls.contains(url)) {
                 foundUrl = url;
                 break;
               }
@@ -1921,7 +1922,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
                     child: ElevatedButton(
                       onPressed: _submitSearch,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF559C99),
+                        backgroundColor: AppColors.turquoise,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 20,
@@ -1983,7 +1984,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
             );
           },
           style: TextButton.styleFrom(
-            foregroundColor: const Color(0xFF559C99),
+            foregroundColor: AppColors.turquoise,
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 0),
             minimumSize: Size.zero,
             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -2072,7 +2073,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
           _buildStackedShapeTitle(
             context: context,
             name: name,
-            primaryColor: const Color(0xFF2D2926),
+            primaryColor: AppColors.espresso,
             aliasColor: const Color(0xFF5A5551),
             fixedThreeLineSlot: true,
           ),
@@ -2080,7 +2081,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
           Container(
             width: 40,
             height: 2,
-            color: const Color(0xFF559C99),
+            color: AppColors.turquoise,
           ),
         ],
       ),
@@ -2120,8 +2121,8 @@ class _HatInputScreenState extends State<HatInputScreen> {
             OutlinedButton(
               onPressed: onFlip,
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF559C99),
-                side: const BorderSide(color: Color(0xFF559C99), width: 1.2),
+                foregroundColor: AppColors.turquoise,
+                side: const BorderSide(color: AppColors.turquoise, width: 1.2),
                 padding: EdgeInsets.symmetric(
                   horizontal: compactWeb ? 10 : 12,
                   vertical: compactWeb ? 5 : 6,
@@ -2167,11 +2168,11 @@ class _HatInputScreenState extends State<HatInputScreen> {
     return Card(
       clipBehavior: Clip.antiAlias,
       elevation: 0,
-      color: const Color(0xFF2D2926),
+      color: AppColors.espresso,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(borderRadius),
         side: BorderSide(
-          color: isSelected ? const Color(0xFF559C99) : const Color(0xFF3D3936),
+          color: isSelected ? AppColors.turquoise : const Color(0xFF3D3936),
           width: isSelected ? 3 : 1,
         ),
       ),
@@ -2185,7 +2186,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
             Container(
               width: 40,
               height: 2,
-              color: const Color(0xFF559C99),
+              color: AppColors.turquoise,
             ),
             SizedBox(height: compact ? 8 : 14),
             Text(
@@ -2193,7 +2194,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
               style: GoogleFonts.montserrat(
                 fontSize: sectionLabelSize,
                 fontWeight: FontWeight.w700,
-                color: const Color(0xFF559C99),
+                color: AppColors.turquoise,
                 letterSpacing: compact ? 2.0 : 3.0,
               ),
             ),
@@ -2359,8 +2360,8 @@ class _HatInputScreenState extends State<HatInputScreen> {
             child: OutlinedButton(
               onPressed: onFlip,
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF559C99),
-                side: const BorderSide(color: Color(0xFF559C99), width: 1.2),
+                foregroundColor: AppColors.turquoise,
+                side: const BorderSide(color: AppColors.turquoise, width: 1.2),
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
@@ -2395,8 +2396,8 @@ class _HatInputScreenState extends State<HatInputScreen> {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
           color: isSelected
-              ? const Color(0xFF559C99)
-              : const Color(0xFF559C99).withValues(alpha: 0.35),
+              ? AppColors.turquoise
+              : AppColors.turquoise.withValues(alpha: 0.35),
           width: isSelected ? 2.5 : 1.0,
         ),
         boxShadow: [
@@ -2630,7 +2631,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
   /// Discrete top-left back button. Overlaid so it never shifts the layout:
   /// goes to the previous wizard step, or exits the wizard from step one.
   Widget _buildDiscreteBackButton(BuildContext context) {
-    const espresso = Color(0xFF2D2926);
+    const espresso = AppColors.espresso;
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.only(left: 10, top: 6),
@@ -2863,9 +2864,9 @@ class _HatInputScreenState extends State<HatInputScreen> {
       width: double.infinity,
       padding: EdgeInsets.fromLTRB(18, compact ? 8 : 10, 18, compact ? 8 : 12),
       decoration: const BoxDecoration(
-        color: Color(0xFFF4F1EA),
+        color: AppColors.banner,
         border: Border(
-          bottom: BorderSide(color: Color(0xFFE4DED1)),
+          bottom: BorderSide(color: AppColors.border),
         ),
       ),
       child: Row(
@@ -2873,7 +2874,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
         children: [
           const Icon(
             Icons.face_retouching_natural_outlined,
-            color: Color(0xFF559C99),
+            color: AppColors.turquoise,
             size: 24,
           ),
           const SizedBox(width: 10),
@@ -2886,7 +2887,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
                   style: GoogleFonts.montserrat(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF2D2926),
+                    color: AppColors.espresso,
                     letterSpacing: 1.1,
                   ),
                 ),
@@ -2897,7 +2898,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.montserrat(
                     fontSize: 14,
-                    color: const Color(0xFF2D2926).withValues(alpha: 0.82),
+                    color: AppColors.espresso.withValues(alpha: 0.82),
                     height: 1.45,
                   ),
                 ),
@@ -2916,7 +2917,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
       decoration: const BoxDecoration(
         color: Color(0xFFFFFFFF),
         border: Border(
-          bottom: BorderSide(color: Color(0xFFE4DED1)),
+          bottom: BorderSide(color: AppColors.border),
         ),
       ),
       child: Row(
@@ -2924,7 +2925,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
         children: [
           const Icon(
             Icons.straighten_outlined,
-            color: Color(0xFF559C99),
+            color: AppColors.turquoise,
             size: 24,
           ),
           const SizedBox(width: 10),
@@ -2935,7 +2936,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
               overflow: TextOverflow.ellipsis,
               style: GoogleFonts.montserrat(
                 fontSize: 14,
-                color: const Color(0xFF2D2926).withValues(alpha: 0.82),
+                color: AppColors.espresso.withValues(alpha: 0.82),
                 height: 1.45,
                 fontWeight: FontWeight.w600,
               ),
@@ -2954,7 +2955,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
         value: (_currentPageIndex + 1) / _pages.length.toDouble(),
         minHeight: 3,
         backgroundColor: Colors.grey[200],
-        valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF559C99)),
+        valueColor: const AlwaysStoppedAnimation<Color>(AppColors.turquoise),
       ),
     );
   }
@@ -2973,7 +2974,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
           style: GoogleFonts.montserrat(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: const Color(0xFF2D2926).withValues(alpha: 0.38),
+            color: AppColors.espresso.withValues(alpha: 0.38),
             letterSpacing: 2.0,
           ),
         ),
@@ -3024,8 +3025,8 @@ class _HatInputScreenState extends State<HatInputScreen> {
               OutlinedButton(
                 onPressed: _currentPageIndex > 0 ? _previousPage : _exitWizard,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF2D2926),
-                  side: const BorderSide(color: Color(0xFF2D2926), width: 1.5),
+                  foregroundColor: AppColors.espresso,
+                  side: const BorderSide(color: AppColors.espresso, width: 1.5),
                   padding:
                       const EdgeInsets.symmetric(vertical: 14, horizontal: 20),
                   shape: RoundedRectangleBorder(
@@ -3054,7 +3055,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
                     ? _nextPage
                     : _submitSearch,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF2D2926),
+                  backgroundColor: AppColors.espresso,
                   foregroundColor: Colors.white,
                   padding:
                       const EdgeInsets.symmetric(vertical: 14, horizontal: 24),
@@ -3097,7 +3098,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
       children: [
         if (showTealCheck) ...[
           const Icon(Icons.check_circle_rounded,
-              size: 18, color: Color(0xFF559C99)),
+              size: 18, color: AppColors.turquoise),
           const SizedBox(width: 6),
         ],
         Text(
@@ -3133,8 +3134,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
                   _nextPage(overrideValidation: true);
                 },
                 style: TextButton.styleFrom(
-                  foregroundColor:
-                      const Color(0xFF2D2926).withValues(alpha: 0.50),
+                  foregroundColor: AppColors.espresso.withValues(alpha: 0.50),
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                   minimumSize: Size.zero,
@@ -3164,7 +3164,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
                   if (catalogLoading)
                     const LinearProgressIndicator(
                       minHeight: 2,
-                      color: Color(0xFF559C99),
+                      color: AppColors.turquoise,
                     ),
                   Expanded(
                     child: LayoutBuilder(
@@ -3212,66 +3212,66 @@ class _HatInputScreenState extends State<HatInputScreen> {
                                 label: typeInfo.name,
                                 selected: isSelected,
                                 child: Card(
-                                elevation: 0,
-                                clipBehavior: Clip.antiAlias,
-                                color: Colors.white,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  side: BorderSide(
-                                    color: isSelected
-                                        ? const Color(0xFF559C99)
-                                        : const Color(0xFF559C99)
-                                            .withValues(alpha: 0.35),
-                                    width: isSelected ? 3 : 1,
+                                  elevation: 0,
+                                  clipBehavior: Clip.antiAlias,
+                                  color: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    side: BorderSide(
+                                      color: isSelected
+                                          ? AppColors.turquoise
+                                          : AppColors.turquoise
+                                              .withValues(alpha: 0.35),
+                                      width: isSelected ? 3 : 1,
+                                    ),
                                   ),
-                                ),
-                                child: InkWell(
-                                  onTap: () => _selectHatTypeAndAdvance(
-                                    typeInfo,
-                                    index,
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.stretch,
-                                    children: [
-                                      Expanded(
-                                        child: ClipRect(
-                                          child: Align(
-                                            alignment: Alignment.center,
-                                            child: Transform.scale(
-                                              scale: 1.1,
-                                              child: _buildHatTypeCardImage(
-                                                context: context,
-                                                imageUrl: imageUrl,
-                                                imagePath: typeInfo.imagePath,
-                                                compact: fourUp,
+                                  child: InkWell(
+                                    onTap: () => _selectHatTypeAndAdvance(
+                                      typeInfo,
+                                      index,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        Expanded(
+                                          child: ClipRect(
+                                            child: Align(
+                                              alignment: Alignment.center,
+                                              child: Transform.scale(
+                                                scale: 1.1,
+                                                child: _buildHatTypeCardImage(
+                                                  context: context,
+                                                  imageUrl: imageUrl,
+                                                  imagePath: typeInfo.imagePath,
+                                                  compact: fourUp,
+                                                ),
                                               ),
                                             ),
                                           ),
                                         ),
-                                      ),
-                                      Container(
-                                        padding: EdgeInsets.symmetric(
-                                          vertical: fourUp ? 10.0 : 12.0,
-                                          horizontal: fourUp ? 4.0 : 0,
-                                        ),
-                                        color: Colors.white,
-                                        child: Text(
-                                          typeInfo.name.toUpperCase(),
-                                          textAlign: TextAlign.center,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: GoogleFonts.montserrat(
-                                            fontSize: fourUp ? 11 : 14,
-                                            fontWeight: FontWeight.w700,
-                                            color: const Color(0xFF2D2926),
-                                            letterSpacing: fourUp ? 1.2 : 2.0,
+                                        Container(
+                                          padding: EdgeInsets.symmetric(
+                                            vertical: fourUp ? 10.0 : 12.0,
+                                            horizontal: fourUp ? 4.0 : 0,
+                                          ),
+                                          color: Colors.white,
+                                          child: Text(
+                                            typeInfo.name.toUpperCase(),
+                                            textAlign: TextAlign.center,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: GoogleFonts.montserrat(
+                                              fontSize: fourUp ? 11 : 14,
+                                              fontWeight: FontWeight.w700,
+                                              color: AppColors.espresso,
+                                              letterSpacing: fourUp ? 1.2 : 2.0,
+                                            ),
                                           ),
                                         ),
-                                      ),
-                                    ],
+                                      ],
+                                    ),
                                   ),
-                                ),
                                 ), // Card
                               ); // Semantics
                             }).toList(),
@@ -3358,8 +3358,8 @@ class _HatInputScreenState extends State<HatInputScreen> {
               _nextPage(overrideValidation: true);
             },
             style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFF2D2926),
-              side: const BorderSide(color: Color(0xFF2D2926), width: 1.0),
+              foregroundColor: AppColors.espresso,
+              side: const BorderSide(color: AppColors.espresso, width: 1.0),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(30)),
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -3406,8 +3406,8 @@ class _HatInputScreenState extends State<HatInputScreen> {
                         borderRadius: BorderRadius.circular(12),
                         side: BorderSide(
                           color: isSelected
-                              ? const Color(0xFF559C99)
-                              : const Color(0xFF559C99).withValues(alpha: 0.35),
+                              ? AppColors.turquoise
+                              : AppColors.turquoise.withValues(alpha: 0.35),
                           width: isSelected ? 3 : 1,
                         ),
                       ),
@@ -3437,7 +3437,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
                                 style: GoogleFonts.montserrat(
                                   fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF2D2926),
+                                  color: AppColors.espresso,
                                   letterSpacing: 1.5,
                                 ),
                               ),
@@ -3499,7 +3499,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
           builder: (context, scrollController) {
             return Container(
               decoration: const BoxDecoration(
-                color: Color(0xFF2D2926),
+                color: AppColors.espresso,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
@@ -3533,9 +3533,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
                         ),
                         const SizedBox(height: 6),
                         Container(
-                            width: 40,
-                            height: 2,
-                            color: const Color(0xFF559C99)),
+                            width: 40, height: 2, color: AppColors.turquoise),
                         const SizedBox(height: 12),
                         Text(
                           switch (type) {
@@ -3546,7 +3544,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
                           style: GoogleFonts.montserrat(
                             fontSize: 11,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF559C99),
+                            color: AppColors.turquoise,
                             letterSpacing: 3.0,
                           ),
                         ),
@@ -3610,7 +3608,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
                   width: 36,
                   height: 36,
                   decoration: BoxDecoration(
-                    color: const Color(0xFF559C99).withValues(alpha: 0.15),
+                    color: AppColors.turquoise.withValues(alpha: 0.15),
                     borderRadius: BorderRadius.circular(18),
                   ),
                   child: Center(
@@ -3619,7 +3617,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
                       style: GoogleFonts.playfairDisplay(
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF559C99),
+                        color: AppColors.turquoise,
                       ),
                     ),
                   ),
@@ -3687,11 +3685,11 @@ class _HatInputScreenState extends State<HatInputScreen> {
             width: 60,
             height: 60,
             decoration: BoxDecoration(
-              color: const Color(0xFF559C99).withValues(alpha: 0.15),
+              color: AppColors.turquoise.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(30),
             ),
             child: const Icon(Icons.straighten,
-                color: Color(0xFF559C99), size: 28),
+                color: AppColors.turquoise, size: 28),
           ),
           const SizedBox(height: 20),
           _buildShapeProfileItems(
@@ -3749,8 +3747,8 @@ class _HatInputScreenState extends State<HatInputScreen> {
                       borderRadius: BorderRadius.circular(12),
                       side: BorderSide(
                         color: isSelected
-                            ? const Color(0xFF559C99)
-                            : const Color(0xFF559C99).withValues(alpha: 0.35),
+                            ? AppColors.turquoise
+                            : AppColors.turquoise.withValues(alpha: 0.35),
                         width: isSelected ? 3 : 1,
                       ),
                     ),
@@ -3764,14 +3762,14 @@ class _HatInputScreenState extends State<HatInputScreen> {
                             label: shape.name,
                             hint: 'Tap to select',
                             child: InkWell(
-                            onTap: onSelect,
-                            child: _buildHatTypeCardImage(
-                              context: context,
-                              imageUrl: imageUrl,
-                              imagePath: shape.imagePath,
-                              compact: true,
+                              onTap: onSelect,
+                              child: _buildHatTypeCardImage(
+                                context: context,
+                                imageUrl: imageUrl,
+                                imagePath: shape.imagePath,
+                                compact: true,
+                              ),
                             ),
-                          ),
                           ),
                         ),
                         InkWell(
@@ -3918,7 +3916,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
           return Column(
             children: [
               _buildWizardStepTitle('Choose a crown shape.'),
-            _buildWizardEmptyState(
+              _buildWizardEmptyState(
                 message: _limitsWizardShapesToCatalogInventory
                     ? 'No crown shapes in stock for ${selectedWesternStyle ?? 'this style'} right now. We can still find your closest matches.'
                     : 'No crown shapes available for your selections.',
@@ -3933,7 +3931,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
             if (catalogLoading)
               const LinearProgressIndicator(
                 minHeight: 2,
-                color: Color(0xFF559C99),
+                color: AppColors.turquoise,
               ),
             _buildWizardStepTitle('Choose a crown shape.'),
             _buildCrownGuideLink(),
@@ -3991,61 +3989,61 @@ class _HatInputScreenState extends State<HatInputScreen> {
                                     ? 'Tap to close'
                                     : 'Tap to select',
                                 child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () {
-                                  if (isFlipped) {
-                                    setState(() {
-                                      _flippedCardIndex = null;
-                                    });
-                                    return;
-                                  }
-                                  _selectCrownAndAdvance(shape, index);
-                                },
-                                child: TweenAnimationBuilder<double>(
-                                  tween: Tween<double>(
-                                      begin: 0, end: isFlipped ? pi : 0),
-                                  duration: const Duration(milliseconds: 500),
-                                  curve: Curves.easeInOutCubic,
-                                  builder: (context, angle, _) {
-                                    // Determine which face to show
-                                    final showBack = angle > pi / 2;
-                                    return Transform(
-                                      alignment: Alignment.center,
-                                      transform: Matrix4.identity()
-                                        ..setEntry(3, 2, 0.001) // perspective
-                                        ..rotateY(angle),
-                                      child: showBack
-                                          ? Transform(
-                                              alignment: Alignment.center,
-                                              transform: Matrix4.identity()
-                                                ..rotateY(pi),
-                                              child: _buildShapeCardBackFace(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    if (isFlipped) {
+                                      setState(() {
+                                        _flippedCardIndex = null;
+                                      });
+                                      return;
+                                    }
+                                    _selectCrownAndAdvance(shape, index);
+                                  },
+                                  child: TweenAnimationBuilder<double>(
+                                    tween: Tween<double>(
+                                        begin: 0, end: isFlipped ? pi : 0),
+                                    duration: const Duration(milliseconds: 500),
+                                    curve: Curves.easeInOutCubic,
+                                    builder: (context, angle, _) {
+                                      // Determine which face to show
+                                      final showBack = angle > pi / 2;
+                                      return Transform(
+                                        alignment: Alignment.center,
+                                        transform: Matrix4.identity()
+                                          ..setEntry(3, 2, 0.001) // perspective
+                                          ..rotateY(angle),
+                                        child: showBack
+                                            ? Transform(
+                                                alignment: Alignment.center,
+                                                transform: Matrix4.identity()
+                                                  ..rotateY(pi),
+                                                child: _buildShapeCardBackFace(
+                                                  context: context,
+                                                  shape: shape,
+                                                  isSelected: isSelected,
+                                                  onUnflip: () {
+                                                    setState(() {
+                                                      _flippedCardIndex = null;
+                                                    });
+                                                  },
+                                                ),
+                                              )
+                                            : _buildShapeCardFrontFace(
                                                 context: context,
                                                 shape: shape,
+                                                imageUrl: imageUrl,
+                                                featuredProductTitle:
+                                                    photo.productTitle,
                                                 isSelected: isSelected,
-                                                onUnflip: () {
+                                                onFlip: () {
                                                   setState(() {
-                                                    _flippedCardIndex = null;
+                                                    _flippedCardIndex = index;
                                                   });
                                                 },
                                               ),
-                                            )
-                                          : _buildShapeCardFrontFace(
-                                              context: context,
-                                              shape: shape,
-                                              imageUrl: imageUrl,
-                                              featuredProductTitle:
-                                                  photo.productTitle,
-                                              isSelected: isSelected,
-                                              onFlip: () {
-                                                setState(() {
-                                                  _flippedCardIndex = index;
-                                                });
-                                              },
-                                            ),
-                                    );
-                                  },
-                                ),
+                                      );
+                                    },
+                                  ),
                                 ), // GestureDetector
                               ), // Semantics
                             );
@@ -4086,7 +4084,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
             children: [
               const LinearProgressIndicator(
                 minHeight: 2,
-                color: Color(0xFF559C99),
+                color: AppColors.turquoise,
               ),
               _buildWizardStepTitle('Now the brim.'),
               Expanded(
@@ -4131,7 +4129,7 @@ class _HatInputScreenState extends State<HatInputScreen> {
             if (catalogLoading)
               const LinearProgressIndicator(
                 minHeight: 2,
-                color: Color(0xFF559C99),
+                color: AppColors.turquoise,
               ),
             _buildWizardStepTitle('Now the brim.'),
             _buildBrimGuideLink(),
@@ -4190,61 +4188,62 @@ class _HatInputScreenState extends State<HatInputScreen> {
                                     ? 'Tap to close'
                                     : 'Tap to select',
                                 child: GestureDetector(
-                                behavior: HitTestBehavior.opaque,
-                                onTap: () {
-                                  if (isFlipped) {
-                                    setState(() {
-                                      _flippedBrimCardIndex = null;
-                                    });
-                                    return;
-                                  }
-                                  _selectBrimAndAdvance(shape, index);
-                                },
-                                child: TweenAnimationBuilder<double>(
-                                  tween: Tween<double>(
-                                      begin: 0, end: isFlipped ? pi : 0),
-                                  duration: const Duration(milliseconds: 500),
-                                  curve: Curves.easeInOutCubic,
-                                  builder: (context, angle, _) {
-                                    final showBack = angle > pi / 2;
-                                    return Transform(
-                                      alignment: Alignment.center,
-                                      transform: Matrix4.identity()
-                                        ..setEntry(3, 2, 0.001)
-                                        ..rotateY(angle),
-                                      child: showBack
-                                          ? Transform(
-                                              alignment: Alignment.center,
-                                              transform: Matrix4.identity()
-                                                ..rotateY(pi),
-                                              child: _buildShapeCardBackFace(
+                                  behavior: HitTestBehavior.opaque,
+                                  onTap: () {
+                                    if (isFlipped) {
+                                      setState(() {
+                                        _flippedBrimCardIndex = null;
+                                      });
+                                      return;
+                                    }
+                                    _selectBrimAndAdvance(shape, index);
+                                  },
+                                  child: TweenAnimationBuilder<double>(
+                                    tween: Tween<double>(
+                                        begin: 0, end: isFlipped ? pi : 0),
+                                    duration: const Duration(milliseconds: 500),
+                                    curve: Curves.easeInOutCubic,
+                                    builder: (context, angle, _) {
+                                      final showBack = angle > pi / 2;
+                                      return Transform(
+                                        alignment: Alignment.center,
+                                        transform: Matrix4.identity()
+                                          ..setEntry(3, 2, 0.001)
+                                          ..rotateY(angle),
+                                        child: showBack
+                                            ? Transform(
+                                                alignment: Alignment.center,
+                                                transform: Matrix4.identity()
+                                                  ..rotateY(pi),
+                                                child: _buildShapeCardBackFace(
+                                                  context: context,
+                                                  shape: shape,
+                                                  isSelected: isSelected,
+                                                  onUnflip: () {
+                                                    setState(() {
+                                                      _flippedBrimCardIndex =
+                                                          null;
+                                                    });
+                                                  },
+                                                ),
+                                              )
+                                            : _buildShapeCardFrontFace(
                                                 context: context,
                                                 shape: shape,
+                                                imageUrl: imageUrl,
+                                                featuredProductTitle:
+                                                    photo.productTitle,
                                                 isSelected: isSelected,
-                                                onUnflip: () {
+                                                onFlip: () {
                                                   setState(() {
                                                     _flippedBrimCardIndex =
-                                                        null;
+                                                        index;
                                                   });
                                                 },
                                               ),
-                                            )
-                                          : _buildShapeCardFrontFace(
-                                              context: context,
-                                              shape: shape,
-                                              imageUrl: imageUrl,
-                                              featuredProductTitle:
-                                                  photo.productTitle,
-                                              isSelected: isSelected,
-                                              onFlip: () {
-                                                setState(() {
-                                                  _flippedBrimCardIndex = index;
-                                                });
-                                              },
-                                            ),
-                                    );
-                                  },
-                                ),
+                                      );
+                                    },
+                                  ),
                                 ), // GestureDetector
                               ), // Semantics
                             );

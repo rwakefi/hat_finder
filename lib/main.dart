@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'screens/app_shell.dart';
 import 'screens/splash_screen.dart';
 import 'widgets/responsive_app_frame.dart';
+import 'theme/app_colors.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,9 +27,9 @@ class HatFinderApp extends StatelessWidget {
         useMaterial3: true,
         brightness: Brightness.light, // Shift to Premium Light Mode
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF559C99), // Turquoise Accent
-          primary: const Color(0xFF2D2926), // Dark Espresso
-          secondary: const Color(0xFF559C99), // Turquoise
+          seedColor: AppColors.turquoise, // Turquoise Accent
+          primary: AppColors.espresso, // Dark Espresso
+          secondary: AppColors.turquoise, // Turquoise
           surface: Colors.white,
           onPrimary: Colors.white,
           onSecondary: Colors.white,
@@ -36,12 +37,12 @@ class HatFinderApp extends StatelessWidget {
         scaffoldBackgroundColor: Colors.white,
         textTheme:
             GoogleFonts.montserratTextTheme(Theme.of(context).textTheme).apply(
-          bodyColor: const Color(0xFF2D2926),
-          displayColor: const Color(0xFF2D2926),
+          bodyColor: AppColors.espresso,
+          displayColor: AppColors.espresso,
         ),
         appBarTheme: const AppBarTheme(
           backgroundColor: Colors.white,
-          foregroundColor: Color(0xFF2D2926),
+          foregroundColor: AppColors.espresso,
           elevation: 0,
         ),
       ),
