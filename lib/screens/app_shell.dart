@@ -120,6 +120,7 @@ class _AppShellState extends State<AppShell> {
     return switch (index) {
       AppShell.homeTab => HomeScreen(
           onFindHat: () => _selectTab(AppShell.findTab),
+          onFitGuide: () => _selectTab(AppShell.fitQuizPage),
           onShop: () => _selectTab(AppShell.shopTab),
           onEvents: () => _selectTab(AppShell.eventsPage),
         ),

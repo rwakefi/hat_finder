@@ -20,11 +20,13 @@ class HomeScreen extends StatefulWidget {
   const HomeScreen({
     super.key,
     required this.onFindHat,
+    required this.onFitGuide,
     required this.onShop,
     required this.onEvents,
   });
 
   final VoidCallback onFindHat;
+  final VoidCallback onFitGuide;
   final VoidCallback onShop;
   final VoidCallback onEvents;
 
@@ -229,6 +231,16 @@ class _HomeScreenState extends State<HomeScreen> {
         onTap: widget.onFindHat,
         compact: compact,
       ),
+      SizedBox(height: buttonGap),
+      _HomeInfoCard(
+        icon: Icons.face_retouching_natural_outlined,
+        iconColor: AppColors.turquoise,
+        eyebrow: 'FIT QUIZ',
+        summary: 'Learn your head shape in a minute',
+        action: 'START',
+        semanticLabel: 'Fit quiz. Learn your head shape in a minute.',
+        onTap: widget.onFitGuide,
+      ),
       SizedBox(height: buttonGap + 6),
       const _HomeSectionLabel('GUIDES'),
       const SizedBox(height: 8),
@@ -280,6 +292,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final nativeActionsPanel = (nativeSplit || nativeTabletStacked)
         ? _NativeSplitHomeActions(
             onFindHat: widget.onFindHat,
+            onFitGuide: widget.onFitGuide,
             onShop: widget.onShop,
             onMeasure: () => _showVideoModal(context),
             onEvents: widget.onEvents,
@@ -955,6 +968,7 @@ class _HomeFooterBrand extends StatelessWidget {
 class _NativeSplitHomeActions extends StatelessWidget {
   const _NativeSplitHomeActions({
     required this.onFindHat,
+    required this.onFitGuide,
     required this.onShop,
     required this.onMeasure,
     required this.onEvents,
@@ -965,6 +979,7 @@ class _NativeSplitHomeActions extends StatelessWidget {
   });
 
   final VoidCallback onFindHat;
+  final VoidCallback onFitGuide;
   final VoidCallback onShop;
   final VoidCallback onMeasure;
   final VoidCallback onEvents;
@@ -999,12 +1014,28 @@ class _NativeSplitHomeActions extends StatelessWidget {
           spacious: spacious,
         ),
         SizedBox(height: gap),
-        _CompactHomeAction(
-          title: 'Browse All Hats',
-          icon: Icons.shopping_bag_outlined,
-          onTap: onShop,
-          spacious: spacious,
-          accent: true,
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _CompactHomeAction(
+                title: 'Learn Your\nHead Shape',
+                icon: Icons.face_outlined,
+                onTap: onFitGuide,
+                spacious: spacious,
+              ),
+            ),
+            SizedBox(width: tileGap),
+            Expanded(
+              child: _CompactHomeAction(
+                title: 'Browse\nAll Hats',
+                icon: Icons.shopping_bag_outlined,
+                onTap: onShop,
+                spacious: spacious,
+                accent: true,
+              ),
+            ),
+          ],
         ),
         SizedBox(height: gap + 2),
         Text(
