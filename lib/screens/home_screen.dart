@@ -8,6 +8,8 @@ import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_wkwebview/webview_flutter_wkwebview.dart';
 
 import '../services/fit_profile_store.dart';
+import '../services/favorites_store.dart';
+import 'saved_hats_screen.dart';
 import '../config/app_breakpoints.dart';
 import '../config/app_config.dart';
 import '../screens/shape_guide_screen.dart';
@@ -39,6 +41,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     FitProfileStore.current.removeListener(_onFitChanged);
+    FavoritesStore.saved.removeListener(_onFitChanged);
     super.dispose();
   }
 
@@ -46,6 +49,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     FitProfileStore.current.addListener(_onFitChanged);
+    FavoritesStore.saved.addListener(_onFitChanged);
+    FavoritesStore.load();
     ShopifyService.preloadWizardCatalog(includeFullCatalog: true);
   }
 
@@ -218,6 +223,24 @@ class _HomeScreenState extends State<HomeScreen> {
         _MyFitCard(
           profile: FitProfileStore.current.value!,
           onTap: widget.onFitGuide,
+        ),
+      ],
+      if (FavoritesStore.saved.value.isNotEmpty) ...[
+        SizedBox(height: buttonGap),
+        _HomeInfoCard(
+          icon: Icons.favorite_rounded,
+          iconColor: const Color(0xFFC2453D),
+          eyebrow: 'SAVED HATS',
+          summary: FavoritesStore.saved.value.length == 1
+              ? '1 hat saved'
+              : '${FavoritesStore.saved.value.length} hats saved',
+          action: 'VIEW',
+          semanticLabel: 'Saved hats. Tap to view.',
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => SavedHatsScreen(onFindHats: widget.onFindHat),
+            ),
+          ),
         ),
       ],
       SizedBox(height: buttonGap),
@@ -1689,10 +1712,43 @@ class _MyFitCard extends StatelessWidget {
       if (profile.shape != null) profile.shape!.shortLabel,
       if (size != null) 'Size ${size.label}',
     ];
-    final summary = parts.isEmpty ? 'Saved' : parts.join('  ·  ');
+    return _HomeInfoCard(
+      icon: Icons.face_retouching_natural_outlined,
+      iconColor: AppColors.turquoise,
+      eyebrow: 'MY FIT',
+      summary: parts.isEmpty ? 'Saved' : parts.join('  ·  '),
+      action: 'EDIT',
+      semanticLabel: 'My fit: ${parts.join(', ')}. Tap to review.',
+      onTap: onTap,
+    );
+  }
+}
+
+/// Slim status row on the home screen (My Fit, Saved Hats).
+class _HomeInfoCard extends StatelessWidget {
+  const _HomeInfoCard({
+    required this.icon,
+    required this.iconColor,
+    required this.eyebrow,
+    required this.summary,
+    required this.action,
+    required this.semanticLabel,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String eyebrow;
+  final String summary;
+  final String action;
+  final String semanticLabel;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
     return Semantics(
       button: true,
-      label: 'My fit: ${parts.join(', ')}. Tap to review.',
+      label: semanticLabel,
       child: Material(
         color: Colors.white,
         borderRadius: BorderRadius.circular(14),
@@ -1709,18 +1765,14 @@ class _MyFitCard extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(
-                  Icons.face_retouching_natural_outlined,
-                  size: 20,
-                  color: AppColors.turquoise,
-                ),
+                Icon(icon, size: 20, color: iconColor),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'MY FIT',
+                        eyebrow,
                         style: GoogleFonts.montserrat(
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
@@ -1743,7 +1795,7 @@ class _MyFitCard extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'EDIT',
+                  action,
                   style: GoogleFonts.montserrat(
                     fontSize: 10,
                     fontWeight: FontWeight.w700,

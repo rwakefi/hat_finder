@@ -4,11 +4,13 @@ import '../config/app_breakpoints.dart';
 import '../services/shopify_service.dart';
 import '../models/hat.dart';
 import '../models/hat_size.dart';
+import '../models/product_view.dart';
+import '../widgets/favorite_button.dart';
+import 'product_detail_screen.dart';
 import '../models/head_measurement_profile.dart';
 import '../models/head_shape_profile.dart';
 import '../theme/moon_ridge_logo_sizes.dart';
 import '../theme/wizard_header_spacing.dart';
-import '../utils/storefront_links.dart';
 import '../widgets/fine_tuning_tray.dart';
 import '../widgets/shell_tab_bar_footer.dart';
 import '../widgets/web_content_scope.dart';
@@ -96,6 +98,20 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
 
   String? _selectedBrand;
   List<String> _resultBrands = [];
+
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+  _ResultSort _sort = _ResultSort.recommended;
+  _PriceBand _priceBand = _PriceBand.any;
+  final Map<String, ProductView> _viewCache = {};
+
+  ProductView _view(dynamic hat) {
+    final id = hat['id']?.toString() ?? identityHashCode(hat).toString();
+    final cached = _viewCache[id];
+    if (cached != null && identical(cached.raw, hat)) return cached;
+    return _viewCache[id] = ProductView(hat);
+  }
+
   Map<String, List<({String color, String variantGid, String? imageUrl})>>
       _swatchCache = {};
   List<dynamic>? _fullCatalog;
@@ -270,8 +286,55 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
           .where((hat) => ShopifyService.vendorOf(hat) == _selectedBrand)
           .toList();
     }
-    return filtered;
+    final terms = _searchQuery
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((t) => t.isNotEmpty)
+        .toList();
+    if (terms.isNotEmpty) {
+      filtered = filtered
+          .where((hat) => terms.every(_view(hat).searchText.contains))
+          .toList();
+    }
+    if (_priceBand != _PriceBand.any) {
+      filtered = filtered
+          .where((hat) => _priceBand.contains(_view(hat).minPrice))
+          .toList();
+    }
+    return _sorted(filtered);
   }
+
+  /// Applies the chosen sort. "Recommended" keeps the incoming order: fit
+  /// first, then stock.
+  List<dynamic> _sorted(List<dynamic> hats) {
+    if (_sort == _ResultSort.recommended) return hats;
+    final list = List<dynamic>.from(hats);
+    int byPrice(dynamic a, dynamic b) => (_view(a).minPrice ?? double.infinity)
+        .compareTo(_view(b).minPrice ?? double.infinity);
+    switch (_sort) {
+      case _ResultSort.priceLow:
+        list.sort(byPrice);
+      case _ResultSort.priceHigh:
+        list.sort(
+          (a, b) =>
+              (_view(b).minPrice ?? -1).compareTo(_view(a).minPrice ?? -1),
+        );
+      case _ResultSort.newest:
+        final epoch = DateTime.fromMillisecondsSinceEpoch(0);
+        list.sort(
+          (a, b) => (_view(b).createdAt ?? epoch)
+              .compareTo(_view(a).createdAt ?? epoch),
+        );
+      case _ResultSort.bestSellers:
+        list.sort(ShopifyService.comparePickerExampleProducts);
+      case _ResultSort.recommended:
+        break;
+    }
+    return list;
+  }
+
+  bool get _hasToolbarFilters =>
+      _searchQuery.trim().isNotEmpty || _priceBand != _PriceBand.any;
 
   List<dynamic> get _displayExactHats => _applySizeAndColorFilters(_exactHats);
   List<dynamic> get _displayClosestHats =>
@@ -423,7 +486,8 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
       _filterBrimWidths.isNotEmpty ||
       _selectedColor != null ||
       _selectedVariantSize != null ||
-      _selectedBrand != null;
+      _selectedBrand != null ||
+      _hasToolbarFilters;
 
   void _clearAllFilters() {
     if (!_hasActiveFilters) return;
@@ -438,6 +502,9 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
       _selectedVariantSize = null;
       _selectedBrand = null;
       _fineTuningExpanded = false;
+      _searchController.clear();
+      _searchQuery = '';
+      _priceBand = _PriceBand.any;
     });
     _applyFilters();
   }
@@ -785,9 +852,6 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
     return [];
   }
 
-  String _productUrlForVariant(String baseUrl, String variantGid) =>
-      StorefrontLinks.withVariant(baseUrl, variantGid);
-
   void _onResultsScroll() {
     if (!_resultsScrollController.hasClients) return;
     final pos = _resultsScrollController.position;
@@ -800,6 +864,7 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
 
   @override
   void dispose() {
+    _searchController.dispose();
     _resultsScrollController.removeListener(_onResultsScroll);
     _resultsScrollController.dispose();
     super.dispose();
@@ -1050,6 +1115,7 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
     final compactChips = !AppBreakpoints.isDesktop(context);
     return Column(
       children: [
+        _buildSearchSortBar(),
         if (_resultSizes.isNotEmpty)
           _buildChipFilterBar<String>(
             icon: Icons.straighten_outlined,
@@ -1342,7 +1408,19 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
     String ctaLabel;
     VoidCallback onClear;
 
-    if (hasUnderlying && isBrand) {
+    if (hasUnderlying && _hasToolbarFilters) {
+      final query = _searchQuery.trim();
+      message = query.isNotEmpty
+          ? 'Nothing here matches "$query".'
+          : 'No hats here in that price range.';
+      hint = 'Clear the search and price to see every match again.';
+      ctaLabel = 'Clear search and price';
+      onClear = () => setState(() {
+            _searchController.clear();
+            _searchQuery = '';
+            _priceBand = _PriceBand.any;
+          });
+    } else if (hasUnderlying && isBrand) {
       message = 'No matches for brand "$_selectedBrand".';
       hint =
           'Other brands carry this style — clear the brand filter to see all.';
@@ -1489,22 +1567,14 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
       debugPrint('Price parse error for "$title": $e');
     }
 
-    final String? productUrl = StorefrontLinks.productUrlFor(hat);
-
-    Future<void> openProduct({String? variantGid}) async {
-      if (productUrl == null || productUrl.isEmpty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Product link is unavailable.')),
-        );
-        return;
-      }
-      final url = variantGid != null
-          ? _productUrlForVariant(productUrl, variantGid)
-          : productUrl;
-      await StorefrontLinks.openProductPage(
-        context,
-        url: url,
-        title: title,
+    Future<void> openProduct({String? color}) async {
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => ProductDetailScreen(
+            product: hat,
+            initialColor: color,
+          ),
+        ),
       );
     }
 
@@ -1545,6 +1615,11 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
                           cacheWidth: imageCacheWidth,
                         ),
                       ),
+                      Positioned(
+                        bottom: 6,
+                        right: 6,
+                        child: FavoriteButton(product: _view(hat), size: 32),
+                      ),
                       if (!isBallcap && _suitsFitProfile(hat))
                         Positioned(
                           top: 8,
@@ -1581,8 +1656,8 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
                                   button: true,
                                   hint: 'Opens product page',
                                   child: GestureDetector(
-                                    onTap: () => openProduct(
-                                        variantGid: entry.variantGid),
+                                    onTap: () =>
+                                        openProduct(color: entry.color),
                                     behavior: HitTestBehavior.opaque,
                                     child: Container(
                                       margin: const EdgeInsets.only(left: 5),
@@ -1634,8 +1709,7 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
                         button: true,
                         hint: 'Opens product page',
                         child: GestureDetector(
-                          onTap: () =>
-                              openProduct(variantGid: entry.variantGid),
+                          onTap: () => openProduct(color: entry.color),
                           behavior: HitTestBehavior.opaque,
                           child: Container(
                             margin: const EdgeInsets.only(left: 5),
@@ -1694,9 +1768,11 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
                                   ),
                                 const SizedBox(height: 6),
                                 if (!isBallcap) ...[
-                                  _buildAttribute('Crown', crownShape),
+                                  _buildAttribute(
+                                      'Crown', shortShapeLabel(crownShape)),
                                   _buildAttribute('Crown Ht', crownHeight),
-                                  _buildAttribute('Brim', brimShape),
+                                  _buildAttribute(
+                                      'Brim', shortShapeLabel(brimShape)),
                                   _buildAttribute('Brim W', brimWidth),
                                 ] else ...[
                                   _buildAttribute('Material', material),
@@ -1725,7 +1801,7 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
                             elevation: 0,
                           ),
                           child: Text(
-                            'MORE INFO / BUY',
+                            'VIEW HAT',
                             style: GoogleFonts.montserrat(
                               fontSize: 11,
                               fontWeight: FontWeight.w700,
@@ -1874,6 +1950,146 @@ class _HatResultsScreenState extends State<HatResultsScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  /// Search box plus sort and price menus, one row above the chip filters.
+  Widget _buildSearchSortBar() {
+    return Container(
+      color: _white,
+      padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+      child: Row(
+        children: [
+          Expanded(
+            child: SizedBox(
+              height: 38,
+              child: TextField(
+                controller: _searchController,
+                textInputAction: TextInputAction.search,
+                onChanged: (value) => setState(() => _searchQuery = value),
+                style: GoogleFonts.montserrat(fontSize: 13, color: _espresso),
+                decoration: InputDecoration(
+                  hintText: 'Search these hats',
+                  hintStyle: GoogleFonts.montserrat(
+                    fontSize: 13,
+                    color: _espresso.withValues(alpha: 0.4),
+                  ),
+                  prefixIcon: Icon(
+                    Icons.search_rounded,
+                    size: 18,
+                    color: _espresso.withValues(alpha: 0.45),
+                  ),
+                  suffixIcon: _searchQuery.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.close_rounded, size: 16),
+                          onPressed: () => setState(() {
+                            _searchController.clear();
+                            _searchQuery = '';
+                          }),
+                        ),
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                  filled: true,
+                  fillColor: _offWhite,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(19),
+                    borderSide: const BorderSide(color: _borderGrey),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(19),
+                    borderSide: const BorderSide(color: _borderGrey),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(19),
+                    borderSide: const BorderSide(color: _turquoise),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _buildToolbarMenu<_PriceBand>(
+            icon: Icons.sell_outlined,
+            label: _priceBand == _PriceBand.any ? 'Price' : _priceBand.label,
+            active: _priceBand != _PriceBand.any,
+            tooltip: 'Filter by price',
+            values: _PriceBand.values,
+            selected: _priceBand,
+            labelFor: (band) => band.label,
+            onSelected: (band) => setState(() => _priceBand = band),
+          ),
+          const SizedBox(width: 6),
+          _buildToolbarMenu<_ResultSort>(
+            icon: Icons.swap_vert_rounded,
+            label: 'Sort',
+            active: _sort != _ResultSort.recommended,
+            tooltip: 'Sort: ${_sort.label}',
+            values: _ResultSort.values,
+            selected: _sort,
+            labelFor: (sort) => sort.label,
+            onSelected: (sort) => setState(() => _sort = sort),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildToolbarMenu<T>({
+    required IconData icon,
+    required String label,
+    required bool active,
+    required String tooltip,
+    required List<T> values,
+    required T selected,
+    required String Function(T) labelFor,
+    required ValueChanged<T> onSelected,
+  }) {
+    return PopupMenuButton<T>(
+      tooltip: tooltip,
+      initialValue: selected,
+      onSelected: onSelected,
+      color: _white,
+      itemBuilder: (context) => [
+        for (final value in values)
+          PopupMenuItem<T>(
+            value: value,
+            child: Text(
+              labelFor(value),
+              style: GoogleFonts.montserrat(
+                fontSize: 13,
+                fontWeight:
+                    value == selected ? FontWeight.w700 : FontWeight.w500,
+                color: value == selected ? _turquoise : _espresso,
+              ),
+            ),
+          ),
+      ],
+      child: Container(
+        height: 38,
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: active ? _turquoise.withValues(alpha: 0.1) : _white,
+          borderRadius: BorderRadius.circular(19),
+          border: Border.all(color: active ? _turquoise : _borderGrey),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 16, color: active ? _turquoise : _espresso),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              style: GoogleFonts.montserrat(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: active ? _turquoise : _espresso,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -2730,4 +2946,30 @@ class _CardImageGalleryState extends State<_CardImageGallery> {
       ),
     );
   }
+}
+
+enum _ResultSort {
+  recommended('Recommended'),
+  priceLow('Price: low to high'),
+  priceHigh('Price: high to low'),
+  newest('Newest'),
+  bestSellers('Best sellers');
+
+  const _ResultSort(this.label);
+  final String label;
+}
+
+enum _PriceBand {
+  any('Any price', 0, double.infinity),
+  under100('Under \$100', 0, 100),
+  from100to200('\$100 to \$200', 100, 200),
+  from200to400('\$200 to \$400', 200, 400),
+  over400('\$400 and up', 400, double.infinity);
+
+  const _PriceBand(this.label, this.min, this.max);
+  final String label;
+  final double min;
+  final double max;
+
+  bool contains(double? price) => price != null && price >= min && price < max;
 }

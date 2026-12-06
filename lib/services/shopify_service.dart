@@ -183,6 +183,13 @@ class ShopifyService {
     if (aRank != null) return -1;
     if (bRank != null) return 1;
 
+    // Eighths first: "7 3/8" must sort between 7 1/4 and 7 1/2.
+    final aEighths = hatSizeEighths(a);
+    final bEighths = hatSizeEighths(b);
+    if (aEighths != null && bEighths != null) {
+      return aEighths.compareTo(bEighths);
+    }
+
     final aNum = parseInchesFromText(a) ??
         double.tryParse(aKey.split(RegExp(r'\s')).first);
     final bNum = parseInchesFromText(b) ??

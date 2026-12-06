@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hat_finder/models/hat_size.dart';
 import 'package:hat_finder/models/head_measurement_profile.dart';
 import 'package:hat_finder/models/head_shape_profile.dart';
+import 'package:hat_finder/services/shopify_service.dart';
 
 void main() {
   group('circumference to US hat size', () {
@@ -130,5 +131,15 @@ void main() {
       expect(HeadShapeProfile.regularOval.favorsBrim(''), isFalse);
       expect(HeadShapeProfile.regularOval.favorsCrown(null), isFalse);
     });
+  });
+
+  test('size chips sort eighths in head-size order', () {
+    final sizes = ['7 1/2', '7 3/8', 'Large', '6 7/8', '7 1/4', '7', '7 1/8']
+      ..sort(ShopifyService.compareHatSizes);
+    expect(sizes.last, '7 1/2');
+    expect(
+      sizes.where((s) => s != 'Large').toList(),
+      ['6 7/8', '7', '7 1/8', '7 1/4', '7 3/8', '7 1/2'],
+    );
   });
 }

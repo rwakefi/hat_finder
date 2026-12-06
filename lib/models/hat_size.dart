@@ -77,6 +77,9 @@ bool isRecognisedHatSizeLabel(String raw) {
   return numeric != null && numeric >= 48 && numeric <= 68;
 }
 
+/// Numeric hat size in eighths ("7 3/8" is 59), or null for letter sizes.
+int? hatSizeEighths(String raw) => _parseEighths(raw.trim().toLowerCase());
+
 final _bracketCm = RegExp(r'[\[(]\s*(\d{2}(?:\.\d)?)\s*cm\s*[\])]');
 
 const double _minCm = 48;
